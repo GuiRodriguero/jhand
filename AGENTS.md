@@ -228,7 +228,8 @@ com.gui.jhand
 │   ├── SessionCollector        # folds a file's hands into its PokerSession; one impl per SessionType:
 │   │                           #   CashSessionCollector, TournamentSessionCollector
 │   ├── HandImportService       # import use case (write side)
-│   ├── HandResultQuery         # read use case (Page<HandResult>; findAllBySessionId, ordered by time)
+│   ├── HandResultQuery         # read use case (Page<HandResult>; findAllBySessionId, ordered by time;
+│   │                           #   findById → ResourceNotFoundException)
 │   ├── HandResultFilter        # query criteria record (bound from request params)
 │   ├── HandResultRepository    # Spring Data JPA repository
 │   ├── HandResultSpecification # dynamic query predicates

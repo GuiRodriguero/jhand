@@ -1,5 +1,6 @@
 package com.gui.jhand.hand;
 
+import com.gui.jhand.core.exception.ResourceNotFoundException;
 import com.gui.jhand.hand.web.HandResultFilter;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,11 @@ public class HandResultQuery {
 
 	public List<HandResult> findAllBySessionId(String sessionId) {
 		return repository.findAllBySessionIdOrderByTimeAscHandIdAsc(sessionId);
+	}
+
+	public HandResult findById(String handId) {
+		return repository.findById(handId)
+			.orElseThrow(() -> new ResourceNotFoundException("Hand %s not found".formatted(handId)));
 	}
 
 }
