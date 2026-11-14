@@ -34,7 +34,7 @@ public class TournamentPokerSession extends PokerSession {
 			TournamentResult result) {
 		super(sessionId, TOURNAMENT, handCount, startTime, endTime, result.netProfit());
 		this.buyIn = result.buyIn();
-		this.prize = result.finished() ? result.prize() : null;
+		this.prize = result.prize();
 		this.finishPosition = result.finishPosition();
 		this.realMoney = result.realMoney();
 	}

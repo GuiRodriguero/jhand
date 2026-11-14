@@ -81,7 +81,7 @@ class HandImportServiceTest extends TestBase {
 		service.saveAllHandResultsFromFile(HandTemplateLoader.heroWinsTournament(), FILE_NAME, "GuiRodri2013");
 
 		verify(pokerSessionService).save(TournamentPokerSession.of(SESSION_ID, 1, handTime, handTime,
-				new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true, true)));
+				new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true)));
 	}
 
 	@Test
@@ -96,6 +96,17 @@ class HandImportServiceTest extends TestBase {
 
 		verify(pokerSessionService).save(CashPokerSession.of("HH20260222 Ljuba IV - $0.01-$0.02 - USD No Limit Hold'em",
 				2, firstHandTime, firstHandTime.plusSeconds(60), ChipsUtils.of("0.03"), ChipsUtils.of("0.02")));
+	}
+
+	@Test
+	void should_store_raw_hand_without_byte_order_mark() {
+		when(builder.build(anyList(), anyString(), anyString(), any(), anyString()))
+			.thenReturn(handWithNetProfitAt("0.00", Instant.ofEpochSecond(1771774381)));
+
+		service.saveAllHandResultsFromFile("﻿" + HandTemplateLoader.heroAtBtn(), FILE_NAME, "GuiRodri2013");
+
+		verify(builder).build(anyList(), eq(HandTemplateLoader.heroAtBtn().trim()), eq(SESSION_ID), eq(TOURNAMENT),
+				eq("GuiRodri2013"));
 	}
 
 	@Test

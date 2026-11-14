@@ -141,11 +141,14 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   - `TournamentSessionCollector` (in `hand`) folds them per file into a `TournamentResult`, from which
     `TournamentPokerSession.of(...)` derives the result.
   - `realMoney` = the buy-in or the prize has `$`; play-money results are shown without `$`.
-  - No hero finish line (a tournament still running) → `prize` and `finishPosition` are `null` and `netProfit` is
-    **−buy-in** (the buy-in is already spent; a freeroll gives 0).
+  - `netProfit` is always `prize − buyIn`; `prize` and `finishPosition` are never `null`. No hero finish line (a
+    tournament still running, or a truncated export) → `prize` **0** (so `netProfit` is **−buy-in**; a freeroll gives
+    0). A placement that cannot be read (no finish line, or `finished the tournament` without `in Nth place`) →
+    `finishPosition` **0** = `TournamentResult.UNKNOWN_FINISH_POSITION` (a real placement is always ≥ 1; the client
+    shows it as unknown).
   - **Outcome** (`TournamentOutcome.of(prize, finishPosition)`, exposed as `TournamentPokerSession.getOutcome()`,
-    no column): `RUNNING` (no finish line, `prize` `null`), `WINNER` (`finishPosition` 1), `IN_THE_MONEY` (ITM:
-    `prize` > 0), `OUT_OF_THE_MONEY` (finished with `prize` 0). Use it instead of re-deriving from prize/placement.
+    no column): `WINNER` (`finishPosition` 1), `IN_THE_MONEY` (ITM: `prize` > 0), `OUT_OF_THE_MONEY` (`prize` 0,
+    including a tournament without finish line). Use it instead of re-deriving from prize/placement.
   - Re-entries and bounties won are not accounted for yet.
 - **Ante / Small Blind / Big Blind** — forced bets posted before the deal; tracked as hero investment.
   The big blind **of the level** is stored as `blindValue`; it is read from the hand header (`Level II (30/60)` /
@@ -173,7 +176,8 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   `evaluator`. Pre-flop-only hands are classified as `PAIR` or `HIGH_CARD`. It is **always set** — including
   when the hero folded (it then means "what the hero would have made").
 - **board** — community cards (may be `null` if the hand ended pre-flop).
-- **rawHand** — the original PokerStars text of the hand (`text` column, trimmed by `HandImportService`). It is
+- **rawHand** — the original PokerStars text of the hand (`text` column; `HandImportService` removes the file's
+  byte order mark `U+FEFF`, which `trim()` does not, and trims it). It is
   the source the hand replay re-parses on read; it is not exposed in the hand list (`HandResultSummaryResponse`).
 
 ---
@@ -250,9 +254,9 @@ com.gui.jhand
     │                           #   startTime/endTime = time of the first/last hand of the file
     ├── CashPokerSession        # netProfit = sum of the hands (dollars); + bigBlind (of the first hand)
     ├── TournamentPokerSession  # netProfit = prize - buyIn; + buyIn, prize, finishPosition, realMoney; getOutcome()
-    ├── TournamentOutcome       # WINNER / IN_THE_MONEY / OUT_OF_THE_MONEY / RUNNING, of(prize, finishPosition)
+    ├── TournamentOutcome       # WINNER / IN_THE_MONEY / OUT_OF_THE_MONEY, of(prize, finishPosition)
     ├── SessionType             # CASH_GAME / TOURNAMENT, inferred from the file name
-    ├── TournamentResult        # record: buy-in, prize, placement, realMoney, finished; netProfit()
+    ├── TournamentResult        # record: buy-in, prize, placement, realMoney; netProfit(); UNKNOWN_FINISH_POSITION
     ├── PokerSessionService     # write use case (create/overwrite)
     ├── PokerSessionQuery       # read use case (Page<PokerSession>; findById → NotFoundException)
     ├── PokerSessionRepository
@@ -328,7 +332,7 @@ Write and read use cases are separated:
 |---|---|---|
 | `POST /v1/hands/import/batch` | multipart `files[]` + `heroName` | `204 No Content`; one transaction per file |
 | `GET /v1/hands` | paginated hands | filters: `handId`, `sessionId`, `sessionType` (`CASH_GAME`/`TOURNAMENT`; invalid → 400), `heroCards` (space-separated cards), `handRank`; default sort `time,desc`, size 20 |
-| `GET /v1/sessions` | paginated sessions | optional filter `type` (`CASH_GAME`/`TOURNAMENT`; invalid → 400); each item has the common fields `{sessionId, type, handCount, startTime, endTime, netProfit}` plus its type's own: cash `{bigBlind}`, tournament `{buyIn, prize, finishPosition, realMoney, outcome}` (`outcome` = `TournamentOutcome` name) — `type` is the discriminator, a cash item never carries tournament fields and vice versa (`netProfit` is −buy-in and `prize` `null` for an unfinished tournament; `endTime` = start of the last hand); default sort `startTime,desc`, size 20 |
+| `GET /v1/sessions` | paginated sessions | optional filter `type` (`CASH_GAME`/`TOURNAMENT`; invalid → 400); each item has the common fields `{sessionId, type, handCount, startTime, endTime, netProfit}` plus its type's own: cash `{bigBlind}`, tournament `{buyIn, prize, finishPosition, realMoney, outcome}` (`outcome` = `TournamentOutcome` name) — `type` is the discriminator, a cash item never carries tournament fields and vice versa (`netProfit` is −buy-in, `prize` 0 and `finishPosition` 0 (unknown) for a tournament without hero finish line; `endTime` = start of the last hand); default sort `startTime,desc`, size 20 |
 | `GET /v1/sessions/{sessionId}` | one session | same body as an item of `GET /v1/sessions`; unknown id → 404 (`ProblemDetail`). The id contains spaces/`$`/`'`: the client must URL-encode it |
 | `GET /v1/sessions/{sessionId}/hand-stats` | hand-derived stats of one session | `{points[], vpipPercentage, pfrPercentage, bbPer100, bestHand, worstHand, byPosition[]}`. `points` = one per hand ordered by time `{handId, time, netProfit, netProfitInBb, cumulativeNetProfit, cumulativeNetProfitInBb, startingStack, stackInBb}` (`stackInBb` = `startingStack / blindValue` of that hand: the tournament chart in bb; the cumulative bb result is **not** a stack in tournaments, since the blinds grow); best/worst hand by `netProfitInBb` `{handId, time, heroCards, position, handRank, netProfit, netProfitInBb}`; `resultsByPosition` in `Position` order `{position, hands, netProfit, netProfitInBb}`. Amounts in the session's unit (tournament hands: chips). Session without hands → 404. URL-encode the id |
 | `POST /v1/equity` | heads-up equity | JSON `{heroCards, villainCards, board}` (space-separated cards; `board` empty/absent = pre-flop, else 3/4/5 cards). Returns `{heroEquity, villainEquity, tieProbability, totalScenarios}`. Invalid/duplicated cards → 400. Pre-flop is a Monte Carlo estimate |
@@ -502,8 +506,8 @@ Tests live under `src/test/java` mirroring the main package structure. **Match t
   under test (a branch, a rule, an error), not a different input to the same path. Do not write a second test that
   only feeds different values (explicit values, nulls, an "unfinished" case) into the same plain mapping: a mapper
   like `CashSessionResponse.of` is one test — `valid(Entity.class)` + `isEqualTo(new Response(entity.getX(), ...))`.
-  Business rules belong to the test of the class that owns them (e.g. the unfinished-tournament result is
-  `TournamentResultTest`, not the response test). Do cover every branch, including the `default`/error one.
+  Business rules belong to the test of the class that owns them (e.g. the tournament result without finish line is
+  `TournamentSessionCollectorTest`, not the response test). Do cover every branch, including the `default`/error one.
 - Follow the **Arrange / Act / Assert** structure seen in existing tests. Use `InOrder` to assert interaction
   ordering when relevant (`HandImportServiceTest`).
 - Controller tests use `@WebMvcTest` with `MockMvc.perform(...)` and `@MockitoBean` collaborators, asserting

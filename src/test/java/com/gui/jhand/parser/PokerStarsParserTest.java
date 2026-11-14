@@ -334,11 +334,10 @@ class PokerStarsParserTest {
 	}
 
 	@Test
-	void should_parse_check() {
+	void should_not_return_actions_when_parsing_check() {
 		String line = "GuiRodri2013: checks ";
 
-		assertThat(parser.parse(line)).containsExactly(
-				Action.of(ACTION_CHECK, context.getCurrentStreet(), "GuiRodri2013", "checks", ZERO, line.trim()));
+		assertThat(parser.parse(line)).isEmpty();
 	}
 
 	@Test

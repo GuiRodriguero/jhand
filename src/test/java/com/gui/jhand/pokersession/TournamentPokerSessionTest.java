@@ -17,7 +17,7 @@ class TournamentPokerSessionTest {
 
 	@Test
 	void should_create_finished_tournament_with_prize_minus_buy_in() {
-		TournamentResult result = new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true, true);
+		TournamentResult result = new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true);
 
 		TournamentPokerSession session = TournamentPokerSession.of("My Tournament", 42, START_TIME, END_TIME, result);
 

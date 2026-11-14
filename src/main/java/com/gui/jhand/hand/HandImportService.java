@@ -40,6 +40,7 @@ public class HandImportService {
 				continue;
 			}
 
+			rawHand = removeByteOrderMark(rawHand);
 			List<Action> actions = parser.parse(rawHand);
 			HandResult result = builder.build(actions, rawHand.trim(), sessionId, sessionType, heroName);
 
@@ -52,6 +53,10 @@ public class HandImportService {
 			pokerSessionService.save(sessionCollector.toSession(sessionId, processedHands.size(),
 					firstHandTime(processedHands), lastHandTime(processedHands)));
 		}
+	}
+
+	private String removeByteOrderMark(String line) {
+		return line.replace("\uFEFF", "").trim();
 	}
 
 	private static Instant firstHandTime(List<HandResult> hands) {

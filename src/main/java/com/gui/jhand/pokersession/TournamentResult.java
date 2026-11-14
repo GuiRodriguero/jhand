@@ -2,13 +2,12 @@ package com.gui.jhand.pokersession;
 
 import java.math.BigDecimal;
 
-import static java.math.BigDecimal.ZERO;
+public record TournamentResult(BigDecimal buyIn, BigDecimal prize, Integer finishPosition, boolean realMoney) {
 
-public record TournamentResult(BigDecimal buyIn, BigDecimal prize, Integer finishPosition, boolean realMoney,
-		boolean finished) {
+	public static final int UNKNOWN_FINISH_POSITION = 0;
 
 	public BigDecimal netProfit() {
-		return finished ? prize.subtract(buyIn) : ZERO.subtract(buyIn);
+		return prize.subtract(buyIn);
 	}
 
 }
