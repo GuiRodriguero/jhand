@@ -114,8 +114,10 @@ Agents must understand the poker vocabulary to reason about the code correctly.
 - **Street** (`ActionStreet`) — the phases of a hand: `PRE_FLOP, FLOP, TURN, RIVER, SHOWDOWN, SUMMARY`.
 - **Position** (`Position` in `com.gui.jhand.hand`) — the hero's seat relative to the button:
   `BTN, SB, BB, CO, MP, UTG`. Blinds/button positions are read explicitly from the summary line; other
-  positions are inferred from the distance to the button (`PositionUtils.resolvePosition`). This inference is
-  **only accurate for 6-max**.
+  positions are inferred from the distance to the button. This inference is **only accurate for 6-max**.
+  `PositionUtils.resolvePosition(summaryLine, playerIndex, btnIndex, playerCount)` is pure (no `HandState`) and
+  works for any player: the indexes are the order of the summary seat lines. `HandResultBuilder` calls it with the
+  hero's fields.
 - **Table line** — `Table '3976713284 1' 3-max Seat #1 is the button` yields `TABLE_INFO` (table name),
   `TABLE_SIZE` (`3`) and `BUTTON_SEAT` (`1`), the numbers in `mainInformation`. The samples have 3/4/6/8/9-max
   tables. No handler consumes `TABLE_SIZE`/`BUTTON_SEAT`/`ACTION_CHECK` yet (they are parsed for the hand replay).

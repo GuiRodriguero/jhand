@@ -39,7 +39,8 @@ class HandResultBuilder {
 			.sessionType(sessionType)
 			.time(state.getTime())
 			.heroCards(state.getHeroCards())
-			.position(resolvePosition(state))
+			.position(resolvePosition(state.getHeroSummaryLine(), state.getHeroIndex(), state.getBtnIndex(),
+					state.getActivePlayersCount()))
 			.blindValue(state.getBlindValue())
 			.startingStack(state.getStartingStack())
 			.vpip(state.isVpip())
