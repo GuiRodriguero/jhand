@@ -173,6 +173,8 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   `evaluator`. Pre-flop-only hands are classified as `PAIR` or `HIGH_CARD`. It is **always set** — including
   when the hero folded (it then means "what the hero would have made").
 - **board** — community cards (may be `null` if the hand ended pre-flop).
+- **rawHand** — the original PokerStars text of the hand (`text` column, trimmed by `HandImportService`). It is
+  the source the hand replay re-parses on read; it is not exposed in the hand list (`HandResultSummaryResponse`).
 
 ---
 

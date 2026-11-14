@@ -70,4 +70,7 @@ public class HandResult {
 	@Convert(converter = BoardConverter.class)
 	private Board board;
 
+	@Column(columnDefinition = "text")
+	private String rawHand;
+
 }

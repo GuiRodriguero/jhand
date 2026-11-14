@@ -50,13 +50,19 @@ class HandImportServiceTest extends TestBase {
 		Instant firstHandTime = Instant.ofEpochSecond(1771774381);
 		HandResult winningHand = handWithNetProfitAt("150.25", firstHandTime.plusSeconds(60));
 		HandResult losingHand = handWithNetProfitAt("-50.10", firstHandTime);
-		when(builder.build(anyList(), anyString(), any(), anyString())).thenReturn(winningHand, losingHand);
+		when(builder.build(anyList(), anyString(), anyString(), any(), anyString())).thenReturn(winningHand,
+				losingHand);
 
 		assertThatCode(() -> service.saveAllHandResultsFromFile(rawHands, FILE_NAME, "GuiRodri2013"))
 			.doesNotThrowAnyException();
 
 		InOrder inOrder = inOrder(builder, repository, pokerSessionService);
-		inOrder.verify(builder, times(2)).build(anyList(), eq(SESSION_ID), eq(TOURNAMENT), eq("GuiRodri2013"));
+		inOrder.verify(builder)
+			.build(anyList(), eq(HandTemplateLoader.heroAtBtn().trim()), eq(SESSION_ID), eq(TOURNAMENT),
+					eq("GuiRodri2013"));
+		inOrder.verify(builder)
+			.build(anyList(), eq(HandTemplateLoader.heroAtSB().trim()), eq(SESSION_ID), eq(TOURNAMENT),
+					eq("GuiRodri2013"));
 		inOrder.verify(repository).saveAll(List.of(winningHand, losingHand));
 		inOrder.verify(pokerSessionService)
 			.save(argThat(
@@ -69,7 +75,7 @@ class HandImportServiceTest extends TestBase {
 	@Test
 	void should_save_tournament_session_with_prize_minus_buy_in() {
 		Instant handTime = Instant.ofEpochSecond(1771774381);
-		when(builder.build(anyList(), anyString(), any(), anyString()))
+		when(builder.build(anyList(), anyString(), anyString(), any(), anyString()))
 			.thenReturn(handWithNetProfitAt("100.00", handTime));
 
 		service.saveAllHandResultsFromFile(HandTemplateLoader.heroWinsTournament(), FILE_NAME, "GuiRodri2013");
@@ -82,7 +88,7 @@ class HandImportServiceTest extends TestBase {
 	void should_save_cash_session_with_the_sum_of_hands_net_profit() {
 		String cashFileName = "HH20260222 Ljuba IV - $0.01-$0.02 - USD No Limit Hold'em.txt";
 		Instant firstHandTime = Instant.ofEpochSecond(1771774381);
-		when(builder.build(anyList(), anyString(), any(), anyString())).thenReturn(
+		when(builder.build(anyList(), anyString(), anyString(), any(), anyString())).thenReturn(
 				handWithNetProfitAt("0.05", firstHandTime.plusSeconds(60)),
 				handWithNetProfitAt("-0.02", firstHandTime));
 

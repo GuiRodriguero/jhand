@@ -41,7 +41,7 @@ public class HandImportService {
 			}
 
 			List<Action> actions = parser.parse(rawHand);
-			HandResult result = builder.build(actions, sessionId, sessionType, heroName);
+			HandResult result = builder.build(actions, rawHand.trim(), sessionId, sessionType, heroName);
 
 			processedHands.add(result);
 			sessionCollector.accept(actions, result);

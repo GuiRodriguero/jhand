@@ -19,7 +19,7 @@ class HandResultBuilder {
 
 	private final HandRankResolver handRankResolver;
 
-	HandResult build(List<Action> actions, String sessionId, SessionType sessionType, String heroName) {
+	HandResult build(List<Action> actions, String rawHand, String sessionId, SessionType sessionType, String heroName) {
 		HandState state = new HandState(heroName, sessionId);
 
 		for (Action action : actions) {
@@ -52,6 +52,7 @@ class HandResultBuilder {
 			.totalPot(state.getTotalPot())
 			.handRank(handRankResolver.calculatedRank(state.getHeroCards(), state.getBoard()))
 			.board(state.getBoard())
+			.rawHand(rawHand)
 			.build();
 	}
 
