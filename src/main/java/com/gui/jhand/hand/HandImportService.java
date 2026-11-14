@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -35,14 +36,9 @@ public class HandImportService {
 		SessionCollector sessionCollector = SessionCollector.of(sessionType, heroName);
 		List<HandResult> processedHands = new ArrayList<>();
 
-		for (String rawHand : fileContent.split("(\\r?\\n){2,}")) {
-			if (rawHand.trim().isEmpty()) {
-				continue;
-			}
-
-			rawHand = removeByteOrderMark(rawHand);
+		for (String rawHand : splitHands(fileContent)) {
 			List<Action> actions = parser.parse(rawHand);
-			HandResult result = builder.build(actions, rawHand.trim(), sessionId, sessionType, heroName);
+			HandResult result = builder.build(actions, rawHand, sessionId, sessionType, heroName);
 
 			processedHands.add(result);
 			sessionCollector.accept(actions, result);
@@ -55,8 +51,11 @@ public class HandImportService {
 		}
 	}
 
-	private String removeByteOrderMark(String line) {
-		return line.replace("\uFEFF", "").trim();
+	static List<String> splitHands(String fileContent) {
+		return Arrays.stream(fileContent.replace("\uFEFF", "").split("(\\r?\\n){2,}"))
+			.map(String::trim)
+			.filter(rawHand -> !rawHand.isEmpty())
+			.toList();
 	}
 
 	private static Instant firstHandTime(List<HandResult> hands) {

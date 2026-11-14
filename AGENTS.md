@@ -120,7 +120,11 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   hero's fields.
 - **Table line** — `Table '3976713284 1' 3-max Seat #1 is the button` yields `TABLE_INFO` (table name),
   `TABLE_SIZE` (`3`) and `BUTTON_SEAT` (`1`), the numbers in `mainInformation`. The samples have 3/4/6/8/9-max
-  tables. No handler consumes `TABLE_SIZE`/`BUTTON_SEAT`/`ACTION_CHECK` yet (they are parsed for the hand replay).
+  tables. No handler consumes `TABLE_SIZE`/`BUTTON_SEAT`/`ACTION_CHECK`/`CARDS_MUCKED` yet (they are parsed for the
+  hand replay; `X: mucks hand` has no cards, they come from the summary `Seat N: X mucked [..]`).
+- **Players not dealt in** — a seat `is sitting out` / `out of hand` still yields `SEAT_INFO`, but the player has
+  **no summary line**, so the summary indexes (positions) only count the players dealt in. Lines that change no
+  pot/stack are not parsed on purpose: `doesn't show hand`, disconnections/time-outs, joins/leaves, bounties.
 - **Session** (`PokerSession` in `com.gui.jhand.pokersession`) — one imported file. `SessionType`
   (`CASH_GAME`, `TOURNAMENT`) is inferred from the file name (cash names contain stakes like `$0.01-$0.02`,
   tournament names contain `T<number>`). A name matching neither makes the import fail with
@@ -176,9 +180,12 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   `evaluator`. Pre-flop-only hands are classified as `PAIR` or `HIGH_CARD`. It is **always set** — including
   when the hero folded (it then means "what the hero would have made").
 - **board** — community cards (may be `null` if the hand ended pre-flop).
-- **rawHand** — the original PokerStars text of the hand (`text` column; `HandImportService` removes the file's
-  byte order mark `U+FEFF`, which `trim()` does not, and trims it). It is
-  the source the hand replay re-parses on read; it is not exposed in the hand list (`HandResultSummaryResponse`).
+- **rawHand** — the original PokerStars text of the hand (`text` column), as produced by
+  `HandImportService.splitHands`: the **only** place that cleans the file — it removes the file's byte order mark
+  `U+FEFF` once (`trim()` does not), splits the hands on blank lines and trims each one. The same string is parsed
+  and stored. The parser knows nothing about the BOM; it only `strip()`s each line (PokerStars lines end with a
+  space, e.g. `checks `). It is the source the hand replay re-parses on read; it is not exposed in the hand list
+  (`HandResultSummaryResponse`).
 
 ---
 

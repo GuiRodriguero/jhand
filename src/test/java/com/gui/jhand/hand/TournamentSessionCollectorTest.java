@@ -114,9 +114,7 @@ class TournamentSessionCollectorTest {
 			boolean realMoney) throws IOException {
 		String content = Files.readString(Path.of("src/test/resources/GuiRodri2013", fileName));
 
-		for (String rawHand : content.split("(\\r?\\n){2,}")) {
-			acceptHand(rawHand);
-		}
+		HandImportService.splitHands(content).forEach(this::acceptHand);
 
 		assertThat(collector.toResult())
 			.isEqualTo(new TournamentResult(ChipsUtils.of(buyIn), ChipsUtils.of(prize), position, realMoney));

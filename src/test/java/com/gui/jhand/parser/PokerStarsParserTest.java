@@ -287,6 +287,14 @@ class PokerStarsParserTest {
 	}
 
 	@Test
+	void should_parse_cards_mucked() {
+		String line = "GuiRodri2013: mucks hand ";
+
+		assertThat(parser.parse(line)).containsExactly(
+				Action.of(CARDS_MUCKED, context.getCurrentStreet(), "GuiRodri2013", "mucks hand", ZERO, line.trim()));
+	}
+
+	@Test
 	void should_parse_collected_pot() {
 		String line = "GuiRodri2013 collected 108 from pot";
 
@@ -334,10 +342,11 @@ class PokerStarsParserTest {
 	}
 
 	@Test
-	void should_not_return_actions_when_parsing_check() {
+	void should_parse_check() {
 		String line = "GuiRodri2013: checks ";
 
-		assertThat(parser.parse(line)).isEmpty();
+		assertThat(parser.parse(line)).containsExactly(
+				Action.of(ACTION_CHECK, context.getCurrentStreet(), "GuiRodri2013", "checks", ZERO, line.trim()));
 	}
 
 	@Test

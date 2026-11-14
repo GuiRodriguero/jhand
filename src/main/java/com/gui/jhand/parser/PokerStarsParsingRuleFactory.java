@@ -113,6 +113,9 @@ class PokerStarsParsingRuleFactory {
 				(m, ctx, line) -> List.of(Action.of(CARDS_SHOWN, ctx.getCurrentStreet(), m.group(1),
 						"shows [" + m.group(2) + "] " + m.group(3), ZERO, line))));
 
+		rules.add(new ParsingRule(Pattern.compile("^(.*?): mucks hand$"), (m, ctx, line) -> List
+			.of(Action.of(CARDS_MUCKED, ctx.getCurrentStreet(), m.group(1), "mucks hand", ZERO, line))));
+
 		rules.add(new ParsingRule(Pattern.compile("^(.*?) collected (\\$?)([\\d.]+) from (?:(.*) )?pot"),
 				(m, ctx, line) -> {
 					String potType = m.group(4) == null ? "" : m.group(4) + " ";
