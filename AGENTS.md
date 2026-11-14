@@ -116,6 +116,9 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   `BTN, SB, BB, CO, MP, UTG`. Blinds/button positions are read explicitly from the summary line; other
   positions are inferred from the distance to the button (`PositionUtils.resolvePosition`). This inference is
   **only accurate for 6-max**.
+- **Table line** — `Table '3976713284 1' 3-max Seat #1 is the button` yields `TABLE_INFO` (table name),
+  `TABLE_SIZE` (`3`) and `BUTTON_SEAT` (`1`), the numbers in `mainInformation`. The samples have 3/4/6/8/9-max
+  tables. No handler consumes `TABLE_SIZE`/`BUTTON_SEAT`/`ACTION_CHECK` yet (they are parsed for the hand replay).
 - **Session** (`PokerSession` in `com.gui.jhand.pokersession`) — one imported file. `SessionType`
   (`CASH_GAME`, `TOURNAMENT`) is inferred from the file name (cash names contain stakes like `$0.01-$0.02`,
   tournament names contain `T<number>`). A name matching neither makes the import fail with
