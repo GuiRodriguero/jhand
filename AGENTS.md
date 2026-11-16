@@ -29,6 +29,9 @@ Re-importing the same file overwrites its hands and its session (ids are natural
 An **equity calculator** (heads-up, exact hand vs exact hand, all streets) lives in the `equity` package and is
 exposed through `POST /v1/equity`. Villain **ranges** are not supported yet.
 
+A **hand replay** (`hand.replay`, `GET /v1/hands/{handId}/replay`) rebuilds one hand for every player, street by
+street (stacks, pot, cards), from the stored `rawHand`, to step through it visually.
+
 ---
 
 ## 2. Tech stack & tooling
@@ -120,8 +123,9 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   hero's fields.
 - **Table line** — `Table '3976713284 1' 3-max Seat #1 is the button` yields `TABLE_INFO` (table name),
   `TABLE_SIZE` (`3`) and `BUTTON_SEAT` (`1`), the numbers in `mainInformation`. The samples have 3/4/6/8/9-max
-  tables. No handler consumes `TABLE_SIZE`/`BUTTON_SEAT`/`ACTION_CHECK`/`CARDS_MUCKED` yet (they are parsed for the
-  hand replay; `X: mucks hand` has no cards, they come from the summary `Seat N: X mucked [..]`).
+  tables. No hero handler consumes `TABLE_SIZE`/`BUTTON_SEAT`/`ACTION_CHECK`: they feed the hand replay
+  (`ReplayState`). `CARDS_MUCKED` (`X: mucks hand`) is parsed but unused: it has no cards, the replay reads them from
+  the summary `Seat N: X mucked [..]`.
 - **Players not dealt in** — a seat `is sitting out` / `out of hand` still yields `SEAT_INFO`, but the player has
   **no summary line**, so the summary indexes (positions) only count the players dealt in. Lines that change no
   pot/stack are not parsed on purpose: `doesn't show hand`, disconnections/time-outs, joins/leaves, bounties.
@@ -246,15 +250,24 @@ com.gui.jhand
 │   │   ├── HandImportRestService, HandResultRestService  # @RestController(s)
 │   │   └── HandResultSummaryResponse (response record)
 │   │
-│   └── stats                   # hero statistics of one session, computed on read from its hands
-│       ├── SessionHandStatsQuery   # read use case: HandResultQuery.findAllBySessionId → SessionHandStats
-│       ├── SessionHandStats        # record: chart points (cumulative profit, stack), VPIP/PFR %, bb/100,
-│       │                           #   best/worst hand (in bb), result by position; of(List<SessionHand>)
-│       ├── SessionHand             # read DTO of HandResult (the fields the stats need); of(HandResult)
+│   ├── stats                   # hero statistics of one session, computed on read from its hands
+│   │   ├── SessionHandStatsQuery   # read use case: HandResultQuery.findAllBySessionId → SessionHandStats
+│   │   ├── SessionHandStats        # record: chart points (cumulative profit, stack), VPIP/PFR %, bb/100,
+│   │   │                           #   best/worst hand (in bb), result by position; of(List<SessionHand>)
+│   │   ├── SessionHand             # read DTO of HandResult (the fields the stats need); of(HandResult)
+│   │   └── web
+│   │       ├── SessionHandStatsRestService  # GET /v1/sessions/{sessionId}/hand-stats (here, not in
+│   │       │                                #   pokersession, because it reads hands)
+│   │       └── SessionHandStatsResponse     # response record
+│   │
+│   └── replay                  # visual replay of one hand (every player), rebuilt on read from rawHand
+│       ├── HandReplayQuery     # read use case: HandResultQuery.findById → PokerStarsParser.parse(rawHand)
+│       │                       #   → HandReplay.of(hand, actions)
+│       ├── HandReplay          # record: header, seats, streets (actions with pot/stack after), results
+│       ├── ReplayState         # mutable accumulator folding the Actions of all players (like HandState)
 │       └── web
-│           ├── SessionHandStatsRestService  # GET /v1/sessions/{sessionId}/hand-stats (here, not in
-│           │                                #   pokersession, because it reads hands)
-│           └── SessionHandStatsResponse     # response record
+│           ├── HandReplayRestService  # GET /v1/hands/{handId}/replay
+│           └── HandReplayResponse     # response record
 │
 └── pokersession                # the "PokerSession" aggregate (one imported file)
     ├── PokerSession            # abstract JPA @Entity (sessionId, type, handCount, startTime, endTime,
@@ -290,6 +303,10 @@ com.gui.jhand
 - **`hand.stats` depends on `hand` only through its public API** (`HandResultQuery`, `HandResult`, `Position`) and
   on `core`. `HandResultRepository` stays package-private in `hand`: a sub-package reaches the data through
   `HandResultQuery`, never by making the repository public.
+- **`hand.replay` depends on `hand` only through its public API** (`HandResultQuery`, `HandResult`, `Position`,
+  `PositionUtils`), on `parser`/`action` (it re-parses `rawHand`), and on `core`. It never touches handlers or
+  `HandState`: `ReplayState` folds **all players'** actions with its own `switch` over the `ActionType`s it uses
+  (the hero handlers only track the hero). A new event the replay must show goes into that `switch`.
 - **`pokersession` depends on nothing but `core`.** It must not know `hand`.
 - **`*.web` (controllers) depend only on their domain's services/queries and domain objects**, never directly
   on repositories, the parser, or handlers.
@@ -333,6 +350,15 @@ Write and read use cases are separated:
   Computed on every request on purpose: a session has hundreds to a few thousand hands, and computing on read
   means a new stat applies to every session without a re-import. Cache it (evicted on import) before
   persisting it, and only if a measurement shows it is slow.
+- **Read side (hand replay, `hand.replay`):** `HandReplayRestService` → `HandReplayQuery.getReplay(handId)` →
+  `HandResultQuery.findById` (404 if unknown) → `PokerStarsParser.parse(rawHand)` → `HandReplay.of(hand, actions)` →
+  `HandReplayResponse::of`. Only the requested hand is read. Rebuilt on every request,
+  like the stats: a parser/replay improvement applies to every stored hand without a re-import.
+  Replay rules (`ReplayState`): antes are dead money (pot and stack, not the street investment); blinds/calls/bets add
+  their amount; a raise costs `to − street investment`; an uncalled bet goes back to the stack and leaves the pot;
+  each street resets the investment. A player with no summary line (sitting out / out of hand) keeps their seat with
+  `dealtIn = false` and no position/result. Cards: hero from `Dealt to`, others from the summary `showed [..]` /
+  `mucked [..]`.
 
 ### REST API
 
@@ -343,6 +369,7 @@ Write and read use cases are separated:
 | `GET /v1/sessions` | paginated sessions | optional filter `type` (`CASH_GAME`/`TOURNAMENT`; invalid → 400); each item has the common fields `{sessionId, type, handCount, startTime, endTime, netProfit}` plus its type's own: cash `{bigBlind}`, tournament `{buyIn, prize, finishPosition, realMoney, outcome}` (`outcome` = `TournamentOutcome` name) — `type` is the discriminator, a cash item never carries tournament fields and vice versa (`netProfit` is −buy-in, `prize` 0 and `finishPosition` 0 (unknown) for a tournament without hero finish line; `endTime` = start of the last hand); default sort `startTime,desc`, size 20 |
 | `GET /v1/sessions/{sessionId}` | one session | same body as an item of `GET /v1/sessions`; unknown id → 404 (`ProblemDetail`). The id contains spaces/`$`/`'`: the client must URL-encode it |
 | `GET /v1/sessions/{sessionId}/hand-stats` | hand-derived stats of one session | `{points[], vpipPercentage, pfrPercentage, bbPer100, bestHand, worstHand, byPosition[]}`. `points` = one per hand ordered by time `{handId, time, netProfit, netProfitInBb, cumulativeNetProfit, cumulativeNetProfitInBb, startingStack, stackInBb}` (`stackInBb` = `startingStack / blindValue` of that hand: the tournament chart in bb; the cumulative bb result is **not** a stack in tournaments, since the blinds grow); best/worst hand by `netProfitInBb` `{handId, time, heroCards, position, handRank, netProfit, netProfitInBb}`; `resultsByPosition` in `Position` order `{position, hands, netProfit, netProfitInBb}`. Amounts in the session's unit (tournament hands: chips). Session without hands → 404. URL-encode the id |
+| `GET /v1/hands/{handId}/replay` | visual replay of one hand | `{handId, sessionId, sessionType, time, blindValue, maxSeats, buttonSeat, seats[], streets[], results[]}`. `seats` in seat order `{seat, playerName, position, startingStack, startingStackInBb, cards, hero, dealtIn}`; `streets` reached (`PRE_FLOP`..`RIVER`) `{street, newCards, board, potAtStart, actions[]}`, `actions` in order (antes and blinds included) `{playerName, position, type (ActionType name), amount (raise = "to" amount; `null` for fold/check), amountInBb, allIn, potAfter, stackAfter}` — the client jumps to any step from `potAfter`/`stackAfter`, without poker rules; `results` of the players dealt in `{playerName, position, collected, netProfit, netProfitInBb, cards}`. Amounts in the session's unit. Unknown hand → 404 |
 | `POST /v1/equity` | heads-up equity | JSON `{heroCards, villainCards, board}` (space-separated cards; `board` empty/absent = pre-flop, else 3/4/5 cards). Returns `{heroEquity, villainEquity, tieProbability, totalScenarios}`. Invalid/duplicated cards → 400. Pre-flop is a Monte Carlo estimate |
 
 Dates are returned as UTC `Instant`s (ISO-8601 with `Z`); time-zone conversion is the client's job.

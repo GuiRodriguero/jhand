@@ -1,5 +1,6 @@
 package com.gui.jhand.core.utils;
 
+import com.gui.jhand.core.exception.BusinessException;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
@@ -18,6 +19,13 @@ public final class ChipsUtils {
 
 	public static BigDecimal of(double amount) {
 		return BigDecimal.valueOf(amount).setScale(2, HALF_UP);
+	}
+
+	public static BigDecimal inBb(BigDecimal amount, BigDecimal blindValue) {
+		if (amount == null) {
+			throw new BusinessException("Amount of chips cannot be null");
+		}
+		return amount.divide(blindValue, 2, HALF_UP);
 	}
 
 }
