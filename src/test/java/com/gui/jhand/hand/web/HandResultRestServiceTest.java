@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static com.gui.jhand.TestBase.valid;
+import static com.gui.jhand.hand.Position.BTN;
 import static com.gui.jhand.pokersession.SessionType.TOURNAMENT;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -49,6 +50,21 @@ class HandResultRestServiceTest {
 
 		mockMvc.perform(get("/v1/hands").param("sessionType", "TOURNAMENT")).andExpect(status().isOk());
 		verify(query).getHandsPaginated(argThat(filter -> filter.sessionType() == TOURNAMENT), any(Pageable.class));
+	}
+
+	@Test
+	void should_get_hands_filtered_by_position() throws Exception {
+		when(query.getHandsPaginated(any(HandResultFilter.class), any(Pageable.class)))
+			.thenReturn(new PageImpl<>(List.of()));
+
+		mockMvc.perform(get("/v1/hands").param("position", "BTN")).andExpect(status().isOk());
+		verify(query).getHandsPaginated(argThat(filter -> filter.position() == BTN), any(Pageable.class));
+	}
+
+	@Test
+	void should_return_bad_request_when_position_is_invalid() throws Exception {
+		mockMvc.perform(get("/v1/hands").param("position", "INVALID")).andExpect(status().isBadRequest());
+		verifyNoInteractions(query);
 	}
 
 	@Test

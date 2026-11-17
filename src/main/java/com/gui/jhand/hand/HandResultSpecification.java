@@ -38,6 +38,10 @@ class HandResultSpecification {
 				predicates.add(cb.equal(root.get("handRank"), HandRank.valueOf(filter.handRank())));
 			}
 
+			if (filter.position() != null) {
+				predicates.add(cb.equal(root.get("position"), filter.position()));
+			}
+
 			return cb.and(predicates.toArray(new Predicate[0]));
 		};
 	}
