@@ -132,6 +132,10 @@ public class HandState {
 				() -> new BusinessException("Hand %s has no summary line for the hero".formatted(this.handId)));
 	}
 
+	public PotType getPotType() {
+		return PotType.of(this.preFlopRaiseCount, this.preFlopPotOpened);
+	}
+
 	public boolean isStealOpportunity() {
 		return this.heroFirstInPot && getHeroPosition().isStealPosition();
 	}

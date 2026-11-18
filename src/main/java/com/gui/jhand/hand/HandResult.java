@@ -39,6 +39,9 @@ public class HandResult {
 	@Enumerated(value = STRING)
 	private Position position;
 
+	@Enumerated(value = STRING)
+	private PotType potType;
+
 	@Column(precision = 12, scale = 2)
 	private BigDecimal blindValue;
 

@@ -34,6 +34,7 @@ class HandResultBuilder {
 			.time(state.getTime())
 			.heroCards(state.getHeroCards())
 			.position(state.getHeroPosition())
+			.potType(state.getPotType())
 			.blindValue(state.getBlindValue())
 			.startingStack(state.getStartingStack())
 			.vpip(state.isVpip())

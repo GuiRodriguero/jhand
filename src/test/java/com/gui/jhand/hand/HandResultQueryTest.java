@@ -61,6 +61,18 @@ class HandResultQueryTest extends TestBase {
 	}
 
 	@Test
+	void should_find_the_outcomes_of_the_hands_matching_the_criteria() {
+		List<HandOutcome> outcomes = List.of(valid(HandOutcome.class));
+		when(repository.findBy(any(Specification.class), any())).thenReturn(outcomes);
+
+		assertThat(query.findAllOutcomes(valid(HandResultCriteria.class))).isEqualTo(outcomes);
+
+		InOrder inOrder = inOrder(repository);
+		inOrder.verify(repository).findBy(any(Specification.class), any());
+		inOrder.verifyNoMoreInteractions();
+	}
+
+	@Test
 	void should_find_hand_by_id() {
 		HandResult hand = valid(HandResult.class);
 		when(repository.findById(hand.getHandId())).thenReturn(Optional.of(hand));

@@ -7,10 +7,13 @@ import java.util.stream.Collectors;
 
 public record PocketCards(List<Card> cards) {
 
+	private static final Comparator<Card> BY_RANK_THEN_SUIT_DESCENDING = Comparator
+		.comparing(Card::rank, Comparator.comparingInt(Rank::getValue))
+		.thenComparing(Card::suit, Comparator.comparingInt(Suit::getValue))
+		.reversed();
+
 	public PocketCards {
-		cards = cards.stream()
-			.sorted(Comparator.comparing(Card::rank, Comparator.comparingInt(Rank::getValue).reversed()))
-			.toList();
+		cards = cards.stream().sorted(BY_RANK_THEN_SUIT_DESCENDING).toList();
 	}
 
 	public static PocketCards fromHandHistory(String cards) {
