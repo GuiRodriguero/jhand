@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 
+import static com.gui.jhand.TestBase.valid;
 import static com.gui.jhand.pokersession.SessionType.CASH_GAME;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,6 +27,13 @@ class CashPokerSessionTest {
 		assertThat(session.getEndTime()).isEqualTo(endTime);
 		assertThat(session.getNetProfit()).isEqualTo(ChipsUtils.of(1.25));
 		assertThat(session.getBigBlind()).isEqualTo(ChipsUtils.of(0.02));
+	}
+
+	@Test
+	void should_replace_the_previous_session_when_merging() {
+		CashPokerSession session = valid(CashPokerSession.class);
+
+		assertThat(session.mergeWith(valid(CashPokerSession.class))).isSameAs(session);
 	}
 
 }

@@ -12,7 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 
 import static com.gui.jhand.pokersession.PokerSessionUtils.normalizeSessionId;
 import static com.gui.jhand.pokersession.SessionType.fromFileName;
@@ -31,8 +31,8 @@ public class HandImportService {
 	private final PokerStarsParser parser = new PokerStarsParser();
 
 	public void saveAllHandResultsFromFile(String fileContent, String fileName, String heroName) {
-		String sessionId = normalizeSessionId(fileName);
-		SessionType sessionType = fromFileName(sessionId);
+		SessionType sessionType = fromFileName(fileName);
+		String sessionId = normalizeSessionId(fileName, sessionType);
 		SessionCollector sessionCollector = SessionCollector.of(sessionType, heroName);
 		List<HandResult> processedHands = new ArrayList<>();
 
@@ -46,9 +46,15 @@ public class HandImportService {
 
 		if (!processedHands.isEmpty()) {
 			repository.saveAll(processedHands);
-			pokerSessionService.save(sessionCollector.toSession(sessionId, processedHands.size(),
-					firstHandTime(processedHands), lastHandTime(processedHands)));
+			pokerSessionService
+				.save(sessionCollector.toSession(sessionId, Math.toIntExact(repository.countBySessionId(sessionId)),
+						handTime(repository.findFirstBySessionIdOrderByTimeAsc(sessionId)),
+						handTime(repository.findFirstBySessionIdOrderByTimeDesc(sessionId))));
 		}
+	}
+
+	private static Instant handTime(Optional<HandResult> hand) {
+		return hand.map(HandResult::getTime).orElse(null);
 	}
 
 	static List<String> splitHands(String fileContent) {
@@ -56,14 +62,6 @@ public class HandImportService {
 			.map(String::trim)
 			.filter(rawHand -> !rawHand.isEmpty())
 			.toList();
-	}
-
-	private static Instant firstHandTime(List<HandResult> hands) {
-		return hands.stream().map(HandResult::getTime).filter(Objects::nonNull).min(Instant::compareTo).orElse(null);
-	}
-
-	private static Instant lastHandTime(List<HandResult> hands) {
-		return hands.stream().map(HandResult::getTime).filter(Objects::nonNull).max(Instant::compareTo).orElse(null);
 	}
 
 }

@@ -41,4 +41,16 @@ class SessionTypeTest extends TestBase {
 			.hasMessage("Invalid or empty file name: " + invalidFileName);
 	}
 
+	@Test
+	void should_keep_the_file_base_name_as_cash_session_id() {
+		assertThat(CASH_GAME.toSessionId("HH20260222 Ljuba IV - $0.01-$0.02 - USD No Limit Hold'em"))
+			.isEqualTo("HH20260222 Ljuba IV - $0.01-$0.02 - USD No Limit Hold'em");
+	}
+
+	@Test
+	void should_drop_the_file_date_from_tournament_session_id() {
+		assertThat(TOURNAMENT.toSessionId("HH20261117 T4047955690 No Limit Hold'em $0.45 + $0.05"))
+			.isEqualTo("T4047955690 No Limit Hold'em $0.45 + $0.05");
+	}
+
 }

@@ -48,4 +48,17 @@ public class TournamentPokerSession extends PokerSession {
 		return TournamentOutcome.of(prize, finishPosition);
 	}
 
+	@Override
+	protected PokerSession mergeWith(PokerSession previous) {
+		if (!(previous instanceof TournamentPokerSession previousTournament)) {
+			return this;
+		}
+		return of(getSessionId(), getHandCount(), getStartTime(), getEndTime(),
+				toResult().mergeWith(previousTournament.toResult()));
+	}
+
+	private TournamentResult toResult() {
+		return new TournamentResult(buyIn, prize, finishPosition, realMoney);
+	}
+
 }

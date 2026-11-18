@@ -15,7 +15,9 @@ lookup-table evaluator, and **persists** the result so it can be queried through
 The typical flow is:
 
 1. A client uploads one or more `.txt` hand-history files (`POST /v1/hands/import/batch`).
-2. Each file becomes a **poker session** (one file = one session; `sessionId` = file name without `.txt`).
+2. Each file becomes a **poker session** (`sessionId` = file name without `.txt`; for a tournament, also without
+   the `HHyyyymmdd ` date prefix, so the files of one tournament that crosses midnight —
+   `HH20261116 T4047955690 …` and `HH20261117 T4047955690 …` — are **one** session).
 3. Each file is split into individual hands and parsed line-by-line into `Action`s.
 4. For every hand a `HandResult` is built (hero cards, position, VPIP/PFR, invested/collected, net profit,
    made hand rank, board) and stored in PostgreSQL.
@@ -24,7 +26,11 @@ The typical flow is:
 6. The client lists/filters stored hands (`GET /v1/hands`) and sessions (`GET /v1/sessions`).
 
 There is currently **no authentication** and a single **hero** (the tracked player) is passed explicitly on import.
-Re-importing the same file overwrites its hands and its session (ids are natural keys).
+Re-importing the same file overwrites its hands and its session (ids are natural keys). A session's `handCount`,
+`startTime` and `endTime` are read back from **all** its stored hands after each import, and
+`PokerSessionService.save` merges the new session with the stored one (`PokerSession.mergeWith`): a cash session is
+replaced; a tournament keeps the finish line of whichever file has it (`TournamentResult.mergeWith`). So the files
+of one tournament can be imported in any order, together or apart, and re-imported, without counting anything twice.
 
 An **equity calculator** (heads-up, exact hand vs exact hand, all streets) lives in the `equity` package and is
 exposed through `POST /v1/equity`. Villain **ranges** are not supported yet.
@@ -278,10 +284,11 @@ com.gui.jhand
     ├── TournamentOutcome       # WINNER / IN_THE_MONEY / OUT_OF_THE_MONEY, of(prize, finishPosition)
     ├── SessionType             # CASH_GAME / TOURNAMENT, inferred from the file name
     ├── TournamentResult        # record: buy-in, prize, placement, realMoney; netProfit(); UNKNOWN_FINISH_POSITION
-    ├── PokerSessionService     # write use case (create/overwrite)
+    ├── PokerSessionService     # write use case (create, or merge with the stored session: mergeWith)
     ├── PokerSessionQuery       # read use case (Page<PokerSession>; findById → NotFoundException)
     ├── PokerSessionRepository
-    ├── PokerSessionUtils       # normalizeSessionId (strip ".txt")
+    ├── PokerSessionUtils       # normalizeSessionId(fileName, type): strip ".txt" + the type's rule
+    │                           #   (SessionType.toSessionId: tournament drops the "HHyyyymmdd " prefix)
     └── web
         ├── PokerSessionRestService  # GET /v1/sessions, GET /v1/sessions/{sessionId}
         ├── PokerSessionResponse     # sealed response interface; of(entity) picks the per-type record
@@ -313,8 +320,8 @@ com.gui.jhand
 - Direction of flow: `web → service (Import/Query) → builder/handlers/parser → domain (core.poker)`.
 
 **Normalize at the boundary.** Inputs are normalized once, at the entry of the use case, and passed down
-already clean. Example: `HandImportService` turns the file name into a `sessionId` with
-`PokerSessionUtils.normalizeSessionId`, derives the `SessionType` from it once, and passes both to
+already clean. Example: `HandImportService` derives the `SessionType` from the file name once, turns the file name
+into a `sessionId` with `PokerSessionUtils.normalizeSessionId(fileName, type)`, and passes both to
 `HandResultBuilder` and `SessionCollector`; none of those re-normalize or re-derive.
 
 **Polymorphism over type checks.** Behaviour that differs between cash games and tournaments lives in a

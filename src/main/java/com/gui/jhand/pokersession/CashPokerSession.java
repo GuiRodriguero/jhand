@@ -34,4 +34,9 @@ public class CashPokerSession extends PokerSession {
 		return new CashPokerSession(sessionId, handCount, startTime, endTime, handsNetProfit, bigBlind);
 	}
 
+	@Override
+	protected PokerSession mergeWith(PokerSession previous) {
+		return this;
+	}
+
 }
