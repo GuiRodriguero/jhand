@@ -125,8 +125,9 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   `BTN, SB, BB, CO, MP, UTG`. Blinds/button positions are read explicitly from the summary line; other
   positions are inferred from the distance to the button. This inference is **only accurate for 6-max**.
   `PositionUtils.resolvePosition(summaryLine, playerIndex, btnIndex, playerCount)` is pure (no `HandState`) and
-  works for any player: the indexes are the order of the summary seat lines. `HandResultBuilder` calls it with the
-  hero's fields.
+  works for any player: the indexes are the order of the summary seat lines. `SeatSummaryHandler` records every
+  player's summary line (`HandState.summaryLines`, in order) and `HandState.positionOf(player)` resolves any
+  player's position with it (`getHeroPosition()` for the hero; no hero summary line → `BusinessException`).
 - **Table line** — `Table '3976713284 1' 3-max Seat #1 is the button` yields `TABLE_INFO` (table name),
   `TABLE_SIZE` (`3`) and `BUTTON_SEAT` (`1`), the numbers in `mainInformation`. The samples have 3/4/6/8/9-max
   tables. No hero handler consumes `TABLE_SIZE`/`BUTTON_SEAT`/`ACTION_CHECK`: they feed the hand replay
@@ -185,6 +186,20 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   - **W$SD** (*Won $ at ShowDown*) = showdowns won / showdowns;
   - **WWSF** (*Won When Saw Flop*) = pots won after seeing the flop / flops seen.
   A percentage whose denominator is 0 (no flop / no showdown in the session) is `null`, not 0.
+- **Pre-flop context** — `PreFlopActionHandler` watches the pre-flop `ACTION_CALL`/`ACTION_RAISE`/`ACTION_FOLD` of
+  **every** player (raise count, opener, limps, calls since the last raise), and judges each hero decision against
+  the context **before** that decision updates it. Blinds and antes never open the pot. Per hand (persisted):
+  - **threeBetOpportunity / threeBet** — the hero acted facing exactly one raise / and re-raised.
+  - **facedThreeBet / foldedToThreeBet** — the hero made the first raise and acted facing exactly the second one /
+    and folded (facing a 4-bet after a cold 3-bet is not counted).
+  - **stealOpportunity / stealAttempt** — the hero acted first in an unopened pot (no limp, no raise) from CO, BTN
+    or SB (`Position.isStealPosition()`) / and raised.
+  - **facedSteal / foldedToSteal** — the hero, in SB or BB (`Position.isBlind()`), faced a single raise made into an
+    unopened pot from CO/BTN/SB, with no caller in between / and folded.
+  The steal flags need positions, known only after the summary: the handler records the position-free facts
+  (`heroFirstInPot`, `heroFacedLoneOpenRaise`, ...) and `HandState.isStealOpportunity()` / `isStealAttempt()` /
+  `isFacedSteal()` / `isFoldedToSteal()` combine them with the positions when the `HandResult` is built. Session percentages: 3-Bet = `threeBet / threeBetOpportunity`, Fold to 3-Bet,
+  Steal = `stealAttempt / stealOpportunity`, Fold to Steal; `null` without opportunity, like WTSD.
 - **totalInvested** — sum of chips the hero put in the pot (raises count only the incremental cost over the
   current street investment; uncalled bets returned to the hero are subtracted via `UncalledBetHandler`).
 - **totalCollected** — chips the hero won from pots (`CollectedHandler`).
@@ -229,7 +244,7 @@ com.gui.jhand
 │       ├── ActionHandler (interface) + ActionHandlerRegistry
 │       └── *Handler (one per concern: Header, Time, BigBlindLevel, PostAnte, Investment, Raise,
 │                       DealtToHero, Board, Collected, UncalledBet, TotalPot, SeatInfo, SeatSummary,
-│                       Fold, Flop, Showdown)
+│                       Fold, Flop, Showdown, PreFlopAction (every player's pre-flop context))
 │
 ├── parser                      # turns raw hand-history text into a List<Action>
 │   ├── PokerStarsParser, ParserContext
@@ -268,7 +283,7 @@ com.gui.jhand
 │   │
 │   ├── stats                   # hero statistics of one session, computed on read from its hands
 │   │   ├── SessionHandStatsQuery   # read use case: HandResultQuery.findAllBySessionId → SessionHandStats
-│   │   ├── SessionHandStats        # record: chart points (cumulative profit, stack), VPIP/PFR/WTSD/W$SD/WWSF %, bb/100,
+│   │   ├── SessionHandStats        # record: chart points (cumulative profit, stack), VPIP/PFR/3-Bet/Steal/WTSD/W$SD/WWSF %, bb/100,
 │   │   │                           #   best/worst hand (in bb), result by position; of(List<SessionHand>)
 │   │   ├── SessionHand             # read DTO of HandResult (the fields the stats need); of(HandResult)
 │   │   └── web
@@ -385,7 +400,7 @@ Write and read use cases are separated:
 | `GET /v1/hands` | paginated hands | filters: `handId`, `sessionId`, `sessionType` (`CASH_GAME`/`TOURNAMENT`; invalid → 400), `heroCards` (space-separated cards), `handRank`, `position` (`BTN`/`SB`/`BB`/`CO`/`MP`/`UTG`; invalid → 400); default sort `time,desc`, size 20 |
 | `GET /v1/sessions` | paginated sessions | optional filter `type` (`CASH_GAME`/`TOURNAMENT`; invalid → 400); each item has the common fields `{sessionId, type, handCount, startTime, endTime, netProfit}` plus its type's own: cash `{bigBlind}`, tournament `{buyIn, prize, finishPosition, realMoney, outcome}` (`outcome` = `TournamentOutcome` name) — `type` is the discriminator, a cash item never carries tournament fields and vice versa (`netProfit` is −buy-in, `prize` 0 and `finishPosition` 0 (unknown) for a tournament without hero finish line; `endTime` = start of the last hand); default sort `startTime,desc`, size 20 |
 | `GET /v1/sessions/{sessionId}` | one session | same body as an item of `GET /v1/sessions`; unknown id → 404 (`ProblemDetail`). The id contains spaces/`$`/`'`: the client must URL-encode it |
-| `GET /v1/sessions/{sessionId}/hand-stats` | hand-derived stats of one session | `{points[], vpipPercentage, pfrPercentage, wentToShowdownPercentage, wonAtShowdownPercentage, wonWhenSawFlopPercentage, bbPer100, bestHand, worstHand, byPosition[]}` (the last three `null` when the hero never saw a flop / a showdown in the session). `points` = one per hand ordered by time `{handId, time, netProfit, netProfitInBb, cumulativeNetProfit, cumulativeNetProfitInBb, startingStack, stackInBb}` (`stackInBb` = `startingStack / blindValue` of that hand: the tournament chart in bb; the cumulative bb result is **not** a stack in tournaments, since the blinds grow); best/worst hand by `netProfitInBb` `{handId, time, heroCards, position, handRank, netProfit, netProfitInBb}`; `resultsByPosition` in `Position` order `{position, hands, netProfit, netProfitInBb}`. Amounts in the session's unit (tournament hands: chips). Session without hands → 404. URL-encode the id |
+| `GET /v1/sessions/{sessionId}/hand-stats` | hand-derived stats of one session | `{points[], vpipPercentage, pfrPercentage, threeBetPercentage, foldToThreeBetPercentage, stealPercentage, foldToStealPercentage, wentToShowdownPercentage, wonAtShowdownPercentage, wonWhenSawFlopPercentage, bbPer100, bestHand, worstHand, byPosition[]}` (a percentage is `null` when the session has no opportunity for it: no 3-bet/steal spot, no flop, no showdown). `points` = one per hand ordered by time `{handId, time, netProfit, netProfitInBb, cumulativeNetProfit, cumulativeNetProfitInBb, startingStack, stackInBb}` (`stackInBb` = `startingStack / blindValue` of that hand: the tournament chart in bb; the cumulative bb result is **not** a stack in tournaments, since the blinds grow); best/worst hand by `netProfitInBb` `{handId, time, heroCards, position, handRank, netProfit, netProfitInBb}`; `resultsByPosition` in `Position` order `{position, hands, netProfit, netProfitInBb}`. Amounts in the session's unit (tournament hands: chips). Session without hands → 404. URL-encode the id |
 | `GET /v1/hands/{handId}/replay` | visual replay of one hand | `{handId, sessionId, sessionType, time, blindValue, maxSeats, buttonSeat, seats[], streets[], results[]}`. `seats` in seat order `{seat, playerName, position, startingStack, startingStackInBb, cards, hero, dealtIn}`; `streets` reached (`PRE_FLOP`..`RIVER`) `{street, newCards, board, potAtStart, actions[]}`, `actions` in order (antes and blinds included) `{playerName, position, type (ActionType name), amount (raise = "to" amount; `null` for fold/check), amountInBb, allIn, potAfter, stackAfter}` — the client jumps to any step from `potAfter`/`stackAfter`, without poker rules; `results` of the players dealt in `{playerName, position, collected, netProfit, netProfitInBb, cards}`. Amounts in the session's unit. Unknown hand → 404 |
 | `POST /v1/equity` | heads-up equity | JSON `{heroCards, villainCards, board}` (space-separated cards; `board` empty/absent = pre-flop, else 3/4/5 cards). Returns `{heroEquity, villainEquity, tieProbability, totalScenarios}`. Invalid/duplicated cards → 400. Pre-flop is a Monte Carlo estimate |
 
@@ -431,8 +446,11 @@ Naming conventions in this codebase differ slightly from the Spring defaults —
 - **`*Handler` (`ActionHandler`)** = a **Strategy** that consumes one or more `ActionType`s and folds them
   into the mutable `HandState`. Each implementation is a `@Component` (the interface itself is **not**
   annotated), declares its supported types via `getSupportedTypes()`, and is auto-registered into the
-  `ActionHandlerRegistry` (an `EnumMap` populated from the injected `List<ActionHandler>`). **To support a new
-  event: add an `ActionType`, add a parsing rule, and add a handler — no central switch to edit.**
+  `ActionHandlerRegistry` (an `EnumMap<ActionType, List<ActionHandler>>` populated from the injected
+  `List<ActionHandler>`). **Several handlers may share a type** (e.g. `ACTION_RAISE` → `RaiseHandler` +
+  `PreFlopActionHandler`); they all run, so a handler must **not** depend on another handler of the same type
+  having run before it. **To support a new event: add an `ActionType`, add a parsing rule, and add a handler — no
+  central switch to edit.**
 - **`*EquityCalculation` (`EquityCalculationStrategy`)** = a **Strategy** per board length (0, 3, 4, 5),
   auto-registered into `EquityCalculator` by `getSupportedBoardLength()`. The interface is `sealed`: a new
   strategy must be added to its `permits` clause. Scenario evaluation is delegated to `ShowdownEvaluator`;

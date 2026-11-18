@@ -15,8 +15,10 @@ class SessionHandTest {
 
 		assertThat(SessionHand.of(hand)).isEqualTo(new SessionHand(hand.getHandId(), hand.getTime(),
 				hand.getHeroCards(), hand.getPosition(), hand.getStartingStack(), hand.getBlindValue(), hand.isVpip(),
-				hand.isPfr(), hand.isSawFlop(), hand.isWentToShowdown(), hand.getTotalCollected(), hand.getNetProfit(),
-				hand.getNetProfitInBb(), hand.getHandRank()));
+				hand.isPfr(), hand.isThreeBetOpportunity(), hand.isThreeBet(), hand.isFacedThreeBet(),
+				hand.isFoldedToThreeBet(), hand.isStealOpportunity(), hand.isStealAttempt(), hand.isFacedSteal(),
+				hand.isFoldedToSteal(), hand.isSawFlop(), hand.isWentToShowdown(), hand.getTotalCollected(),
+				hand.getNetProfit(), hand.getNetProfitInBb(), hand.getHandRank()));
 	}
 
 	@Test

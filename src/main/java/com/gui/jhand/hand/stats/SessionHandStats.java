@@ -5,17 +5,22 @@ import com.gui.jhand.hand.Position;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Predicate;
 
 import static java.math.BigDecimal.ZERO;
 import static java.math.RoundingMode.HALF_UP;
 
 public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, BigDecimal pfrPercentage,
-		BigDecimal wentToShowdownPercentage, BigDecimal wonAtShowdownPercentage, BigDecimal wonWhenSawFlopPercentage,
-		BigDecimal bbPer100, SessionHand bestHand, SessionHand worstHand, List<PositionResult> resultsByPosition) {
+		BigDecimal threeBetPercentage, BigDecimal foldToThreeBetPercentage, BigDecimal stealPercentage,
+		BigDecimal foldToStealPercentage, BigDecimal wentToShowdownPercentage, BigDecimal wonAtShowdownPercentage,
+		BigDecimal wonWhenSawFlopPercentage, BigDecimal bbPer100, SessionHand bestHand, SessionHand worstHand,
+		List<PositionResult> resultsByPosition) {
 
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
 	private static final Comparator<SessionHand> BY_NET_PROFIT_IN_BB = Comparator.comparing(SessionHand::netProfitInBb);
+
+	private static final Predicate<SessionHand> EVERY_HAND = _ -> true;
 
 	public SessionHandStats {
 		points = List.copyOf(points);
@@ -40,31 +45,24 @@ public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, Bi
 		List<Point> points = new ArrayList<>(hands.size());
 		BigDecimal profit = ZERO;
 		BigDecimal profitInBb = ZERO;
-		int vpipCount = 0;
-		int pfrCount = 0;
-		int sawFlopCount = 0;
-		int wonWhenSawFlopCount = 0;
-		int showdownCount = 0;
-		int wonAtShowdownCount = 0;
 
 		for (SessionHand hand : hands) {
 			profit = profit.add(hand.netProfit());
 			profitInBb = profitInBb.add(hand.netProfitInBb());
 			points.add(new Point(hand.handId(), hand.time(), hand.netProfit(), hand.netProfitInBb(), profit, profitInBb,
 					hand.startingStack(), hand.startingStack().divide(hand.blindValue(), 2, HALF_UP)));
-			vpipCount += hand.vpip() ? 1 : 0;
-			pfrCount += hand.pfr() ? 1 : 0;
-			sawFlopCount += hand.sawFlop() ? 1 : 0;
-			wonWhenSawFlopCount += hand.sawFlop() && hand.wonPot() ? 1 : 0;
-			showdownCount += hand.wentToShowdown() ? 1 : 0;
-			wonAtShowdownCount += hand.wentToShowdown() && hand.wonPot() ? 1 : 0;
 		}
 
-		int handCount = hands.size();
-		return new SessionHandStats(points, percentage(vpipCount, handCount), percentage(pfrCount, handCount),
-				percentage(showdownCount, sawFlopCount), percentage(wonAtShowdownCount, showdownCount),
-				percentage(wonWhenSawFlopCount, sawFlopCount),
-				profitInBb.multiply(HUNDRED).divide(BigDecimal.valueOf(handCount), 2, HALF_UP),
+		return new SessionHandStats(points, percentage(hands, EVERY_HAND, SessionHand::vpip),
+				percentage(hands, EVERY_HAND, SessionHand::pfr),
+				percentage(hands, SessionHand::threeBetOpportunity, SessionHand::threeBet),
+				percentage(hands, SessionHand::facedThreeBet, SessionHand::foldedToThreeBet),
+				percentage(hands, SessionHand::stealOpportunity, SessionHand::stealAttempt),
+				percentage(hands, SessionHand::facedSteal, SessionHand::foldedToSteal),
+				percentage(hands, SessionHand::sawFlop, SessionHand::wentToShowdown),
+				percentage(hands, SessionHand::wentToShowdown, SessionHand::wonPot),
+				percentage(hands, SessionHand::sawFlop, SessionHand::wonPot),
+				profitInBb.multiply(HUNDRED).divide(BigDecimal.valueOf(hands.size()), 2, HALF_UP),
 				hands.stream().max(BY_NET_PROFIT_IN_BB).orElseThrow(),
 				hands.stream().min(BY_NET_PROFIT_IN_BB).orElseThrow(), byPosition(hands));
 	}
@@ -82,11 +80,14 @@ public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, Bi
 		return List.copyOf(results.values());
 	}
 
-	private static BigDecimal percentage(int count, int total) {
-		if (total == 0) {
+	private static BigDecimal percentage(List<SessionHand> hands, Predicate<SessionHand> opportunity,
+			Predicate<SessionHand> taken) {
+		List<SessionHand> opportunities = hands.stream().filter(opportunity).toList();
+		if (opportunities.isEmpty()) {
 			return null;
 		}
-		return BigDecimal.valueOf(count).multiply(HUNDRED).divide(BigDecimal.valueOf(total), 2, HALF_UP);
+		long count = opportunities.stream().filter(taken).count();
+		return BigDecimal.valueOf(count).multiply(HUNDRED).divide(BigDecimal.valueOf(opportunities.size()), 2, HALF_UP);
 	}
 
 }

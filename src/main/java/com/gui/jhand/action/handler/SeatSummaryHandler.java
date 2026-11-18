@@ -19,19 +19,13 @@ public class SeatSummaryHandler implements ActionHandler {
 
 	@Override
 	public void handle(Action action, HandState state) {
-		int currentIndex = state.getActivePlayersCount();
 		String rawLine = action.getRawLine().toLowerCase();
 
 		if (rawLine.contains("(button)")) {
-			state.setBtnIndex(currentIndex);
+			state.setBtnIndex(state.getSummaryLines().size());
 		}
 
-		if (state.getHeroName().equals(action.getPlayerName())) {
-			state.setHeroIndex(currentIndex);
-			state.setHeroSummaryLine(rawLine);
-		}
-
-		state.setActivePlayersCount(currentIndex + 1);
+		state.addSummaryLine(action.getPlayerName(), rawLine);
 	}
 
 }

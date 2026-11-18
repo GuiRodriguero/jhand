@@ -8,8 +8,10 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.*;
 
 import static com.gui.jhand.action.ActionStreet.PRE_FLOP;
+import static com.gui.jhand.hand.PositionUtils.resolvePosition;
 import static java.math.BigDecimal.ZERO;
 import static java.math.RoundingMode.HALF_UP;
 
@@ -40,6 +42,32 @@ public class HandState {
 
 	private boolean wentToShowdown;
 
+	private int preFlopRaiseCount;
+
+	private String preFlopOpener;
+
+	private boolean preFlopPotOpened;
+
+	private boolean openRaiseIntoUnopenedPot;
+
+	private int preFlopCallsSinceLastRaise;
+
+	private boolean heroFirstInPot;
+
+	private boolean heroOpenRaised;
+
+	private boolean threeBetOpportunity;
+
+	private boolean threeBet;
+
+	private boolean facedThreeBet;
+
+	private boolean foldedToThreeBet;
+
+	private boolean heroFacedLoneOpenRaise;
+
+	private boolean heroFoldedToLoneOpenRaise;
+
 	private BigDecimal totalInvested = ZERO;
 
 	private BigDecimal currentStreetInvestment = ZERO;
@@ -48,13 +76,9 @@ public class HandState {
 
 	private BigDecimal totalPot = ZERO;
 
-	private int activePlayersCount;
-
 	private int btnIndex = -1;
 
-	private int heroIndex = -1;
-
-	private String heroSummaryLine;
+	private Map<String, String> summaryLines = new LinkedHashMap<>();
 
 	private ActionStreet currentStreet = PRE_FLOP;
 
@@ -86,8 +110,43 @@ public class HandState {
 		this.totalInvested = this.totalInvested.subtract(amount);
 	}
 
+	public void addSummaryLine(String playerName, String summaryLine) {
+		this.summaryLines.put(playerName, summaryLine);
+	}
+
 	public boolean isHeroInHand() {
 		return this.heroCards != null && !this.heroFolded;
+	}
+
+	public Optional<Position> positionOf(String playerName) {
+		List<String> players = new ArrayList<>(this.summaryLines.keySet());
+		int index = players.indexOf(playerName);
+		if (index < 0) {
+			return Optional.empty();
+		}
+		return Optional.of(resolvePosition(this.summaryLines.get(playerName), index, this.btnIndex, players.size()));
+	}
+
+	public Position getHeroPosition() {
+		return positionOf(this.heroName).orElseThrow(
+				() -> new BusinessException("Hand %s has no summary line for the hero".formatted(this.handId)));
+	}
+
+	public boolean isStealOpportunity() {
+		return this.heroFirstInPot && getHeroPosition().isStealPosition();
+	}
+
+	public boolean isStealAttempt() {
+		return isStealOpportunity() && this.heroOpenRaised;
+	}
+
+	public boolean isFacedSteal() {
+		return this.heroFacedLoneOpenRaise && getHeroPosition().isBlind()
+				&& positionOf(this.preFlopOpener).filter(Position::isStealPosition).isPresent();
+	}
+
+	public boolean isFoldedToSteal() {
+		return isFacedSteal() && this.heroFoldedToLoneOpenRaise;
 	}
 
 	public BigDecimal getNetProfit() {

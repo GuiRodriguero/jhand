@@ -1,15 +1,12 @@
 package com.gui.jhand.hand;
 
 import com.gui.jhand.action.Action;
-import com.gui.jhand.action.handler.ActionHandler;
 import com.gui.jhand.action.handler.ActionHandlerRegistry;
 import com.gui.jhand.pokersession.SessionType;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-
-import static com.gui.jhand.hand.PositionUtils.resolvePosition;
 
 @Service
 @AllArgsConstructor
@@ -27,10 +24,7 @@ class HandResultBuilder {
 				state.updateCurrentStreet(action.getStreet());
 			}
 
-			ActionHandler handler = handlers.getHandler(action.getType());
-			if (handler != null) {
-				handler.handle(action, state);
-			}
+			handlers.getHandlers(action.getType()).forEach(handler -> handler.handle(action, state));
 		}
 
 		return HandResult.builder()
@@ -39,14 +33,21 @@ class HandResultBuilder {
 			.sessionType(sessionType)
 			.time(state.getTime())
 			.heroCards(state.getHeroCards())
-			.position(resolvePosition(state.getHeroSummaryLine(), state.getHeroIndex(), state.getBtnIndex(),
-					state.getActivePlayersCount()))
+			.position(state.getHeroPosition())
 			.blindValue(state.getBlindValue())
 			.startingStack(state.getStartingStack())
 			.vpip(state.isVpip())
 			.pfr(state.isPfr())
 			.sawFlop(state.isSawFlop())
 			.wentToShowdown(state.isWentToShowdown())
+			.threeBetOpportunity(state.isThreeBetOpportunity())
+			.threeBet(state.isThreeBet())
+			.facedThreeBet(state.isFacedThreeBet())
+			.foldedToThreeBet(state.isFoldedToThreeBet())
+			.stealOpportunity(state.isStealOpportunity())
+			.stealAttempt(state.isStealAttempt())
+			.facedSteal(state.isFacedSteal())
+			.foldedToSteal(state.isFoldedToSteal())
 			.totalInvested(state.getTotalInvested())
 			.totalCollected(state.getTotalCollected())
 			.netProfit(state.getNetProfit())

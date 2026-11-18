@@ -97,6 +97,75 @@ class HandStateTest {
 	}
 
 	@Test
+	void should_resolve_the_position_of_any_player_from_the_summary() {
+		seatFourPlayers("villain1", "hero", "villain2", "villain3");
+
+		assertThat(handState.positionOf("villain1")).contains(Position.BTN);
+		assertThat(handState.positionOf("villain3")).contains(Position.UTG);
+		assertThat(handState.positionOf("unknown")).isEmpty();
+		assertThat(handState.positionOf(null)).isEmpty();
+	}
+
+	@Test
+	void should_throw_business_exception_when_hero_has_no_summary_line() {
+		handState.setHandId("123");
+
+		assertThatThrownBy(handState::getHeroPosition).isInstanceOf(BusinessException.class)
+			.hasMessage("Hand 123 has no summary line for the hero");
+	}
+
+	@Test
+	void should_attempt_a_steal_when_opening_first_in_from_a_steal_position() {
+		seatFourPlayers("hero", "villain1", "villain2", "villain3");
+		handState.setHeroFirstInPot(true);
+		handState.setHeroOpenRaised(true);
+
+		assertThat(handState.isStealOpportunity()).isTrue();
+		assertThat(handState.isStealAttempt()).isTrue();
+	}
+
+	@Test
+	void should_not_have_a_steal_opportunity_out_of_a_steal_position() {
+		seatFourPlayers("villain1", "villain2", "villain3", "hero");
+		handState.setHeroFirstInPot(true);
+		handState.setHeroOpenRaised(true);
+
+		assertThat(handState.isStealOpportunity()).isFalse();
+		assertThat(handState.isStealAttempt()).isFalse();
+	}
+
+	@Test
+	void should_fold_to_steal_in_the_blinds_against_a_steal_position_opener() {
+		seatFourPlayers("villain1", "villain2", "hero", "villain3");
+		handState.setPreFlopOpener("villain1");
+		handState.setHeroFacedLoneOpenRaise(true);
+		handState.setHeroFoldedToLoneOpenRaise(true);
+
+		assertThat(handState.isFacedSteal()).isTrue();
+		assertThat(handState.isFoldedToSteal()).isTrue();
+	}
+
+	@Test
+	void should_not_face_steal_when_the_opener_is_out_of_a_steal_position() {
+		seatFourPlayers("villain1", "villain2", "hero", "villain3");
+		handState.setPreFlopOpener("villain3");
+		handState.setHeroFacedLoneOpenRaise(true);
+		handState.setHeroFoldedToLoneOpenRaise(true);
+
+		assertThat(handState.isFacedSteal()).isFalse();
+		assertThat(handState.isFoldedToSteal()).isFalse();
+	}
+
+	@Test
+	void should_not_face_steal_out_of_the_blinds() {
+		seatFourPlayers("villain1", "villain2", "villain3", "hero");
+		handState.setPreFlopOpener("villain1");
+		handState.setHeroFacedLoneOpenRaise(true);
+
+		assertThat(handState.isFacedSteal()).isFalse();
+	}
+
+	@Test
 	void should_get_net_profit() {
 		handState.addTotalCollected(ChipsUtils.of(1000.0));
 		handState.addTotalInvested(ChipsUtils.of(500.0));
@@ -143,6 +212,14 @@ class HandStateTest {
 		handState.addTotalCollected(ChipsUtils.of(1000.0));
 
 		assertThatThrownBy(handState::getNetProfitInBb).isInstanceOf(BusinessException.class);
+	}
+
+	private void seatFourPlayers(String button, String smallBlind, String bigBlind, String underTheGun) {
+		handState.addSummaryLine(button, button + " (button) folded before flop");
+		handState.addSummaryLine(smallBlind, smallBlind + " (small blind) folded before flop");
+		handState.addSummaryLine(bigBlind, bigBlind + " (big blind) folded before flop");
+		handState.addSummaryLine(underTheGun, underTheGun + " folded before flop");
+		handState.setBtnIndex(0);
 	}
 
 	@ParameterizedTest

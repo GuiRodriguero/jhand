@@ -53,6 +53,22 @@ public class HandResult {
 
 	private boolean wentToShowdown;
 
+	private boolean threeBetOpportunity;
+
+	private boolean threeBet;
+
+	private boolean facedThreeBet;
+
+	private boolean foldedToThreeBet;
+
+	private boolean stealOpportunity;
+
+	private boolean stealAttempt;
+
+	private boolean facedSteal;
+
+	private boolean foldedToSteal;
+
 	@Column(precision = 12, scale = 2)
 	private BigDecimal totalInvested;
 
