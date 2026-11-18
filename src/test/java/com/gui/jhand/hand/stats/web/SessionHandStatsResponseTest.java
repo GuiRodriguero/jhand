@@ -39,8 +39,10 @@ class SessionHandStatsResponseTest {
 		assertThat(response.worstHand())
 			.isEqualTo(new HandResponse(worst.handId(), worst.time(), worst.heroCards().toString(),
 					worst.position().name(), worst.handRank().name(), worst.netProfit(), worst.netProfitInBb()));
-		assertThat(List.of(response.vpipPercentage(), response.pfrPercentage(), response.bbPer100()))
-			.containsExactly(stats.vpipPercentage(), stats.pfrPercentage(), stats.bbPer100());
+		assertThat(List.of(response.vpipPercentage(), response.pfrPercentage(), response.wentToShowdownPercentage(),
+				response.wonAtShowdownPercentage(), response.wonWhenSawFlopPercentage(), response.bbPer100()))
+			.containsExactly(stats.vpipPercentage(), stats.pfrPercentage(), stats.wentToShowdownPercentage(),
+					stats.wonAtShowdownPercentage(), stats.wonWhenSawFlopPercentage(), stats.bbPer100());
 	}
 
 }

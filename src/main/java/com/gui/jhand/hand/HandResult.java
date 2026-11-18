@@ -49,6 +49,10 @@ public class HandResult {
 
 	private boolean pfr;
 
+	private boolean sawFlop;
+
+	private boolean wentToShowdown;
+
 	@Column(precision = 12, scale = 2)
 	private BigDecimal totalInvested;
 

@@ -45,6 +45,8 @@ class HandResultBuilder {
 			.startingStack(state.getStartingStack())
 			.vpip(state.isVpip())
 			.pfr(state.isPfr())
+			.sawFlop(state.isSawFlop())
+			.wentToShowdown(state.isWentToShowdown())
 			.totalInvested(state.getTotalInvested())
 			.totalCollected(state.getTotalCollected())
 			.netProfit(state.getNetProfit())

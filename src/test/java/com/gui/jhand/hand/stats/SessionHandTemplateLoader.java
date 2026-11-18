@@ -22,4 +22,13 @@ class SessionHandTemplateLoader {
 			.create();
 	}
 
+	static SessionHand postFlopHand(boolean sawFlop, boolean wentToShowdown, String totalCollected) {
+		return Instancio.of(SessionHand.class)
+			.set(field(SessionHand::blindValue), ChipsUtils.of("0.02"))
+			.set(field(SessionHand::sawFlop), sawFlop)
+			.set(field(SessionHand::wentToShowdown), wentToShowdown)
+			.set(field(SessionHand::totalCollected), ChipsUtils.of(totalCollected))
+			.create();
+	}
+
 }

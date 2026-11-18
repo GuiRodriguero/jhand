@@ -176,6 +176,15 @@ Agents must understand the poker vocabulary to reason about the code correctly.
 - **VPIP** (*Voluntarily Put money In Pot*) — `true` if the hero voluntarily called or raised pre-flop
   (blinds/antes do **not** count). Set by `InvestmentHandler` / `RaiseHandler`.
 - **PFR** (*Pre-Flop Raise*) — `true` if the hero raised pre-flop. Set by `RaiseHandler`.
+- **sawFlop / wentToShowdown** — `true` if the hero was still in the hand (`HandState.isHeroInHand()`: dealt cards
+  and no `ACTION_FOLD`, `FoldHandler`) when the flop was dealt (`FLOP_CARDS`, `FlopHandler`) / at `*** SHOW DOWN ***`
+  (`SHOWDOWN_HEADER`, `ShowdownHandler`). An all-in pre-flop that runs out counts as both. Persisted per hand; the
+  session percentages are computed on read (`SessionHandStats`), "won" meaning `totalCollected > 0` (a split pot
+  counts as won):
+  - **WTSD** (*Went To ShowDown*) = showdowns / flops seen;
+  - **W$SD** (*Won $ at ShowDown*) = showdowns won / showdowns;
+  - **WWSF** (*Won When Saw Flop*) = pots won after seeing the flop / flops seen.
+  A percentage whose denominator is 0 (no flop / no showdown in the session) is `null`, not 0.
 - **totalInvested** — sum of chips the hero put in the pot (raises count only the incremental cost over the
   current street investment; uncalled bets returned to the hero are subtracted via `UncalledBetHandler`).
 - **totalCollected** — chips the hero won from pots (`CollectedHandler`).
@@ -219,7 +228,8 @@ com.gui.jhand
 │   └── handler                 # Strategy handlers that fold Actions into HandState
 │       ├── ActionHandler (interface) + ActionHandlerRegistry
 │       └── *Handler (one per concern: Header, Time, BigBlindLevel, PostAnte, Investment, Raise,
-│                       DealtToHero, Board, Collected, UncalledBet, TotalPot, SeatInfo, SeatSummary)
+│                       DealtToHero, Board, Collected, UncalledBet, TotalPot, SeatInfo, SeatSummary,
+│                       Fold, Flop, Showdown)
 │
 ├── parser                      # turns raw hand-history text into a List<Action>
 │   ├── PokerStarsParser, ParserContext
@@ -258,7 +268,7 @@ com.gui.jhand
 │   │
 │   ├── stats                   # hero statistics of one session, computed on read from its hands
 │   │   ├── SessionHandStatsQuery   # read use case: HandResultQuery.findAllBySessionId → SessionHandStats
-│   │   ├── SessionHandStats        # record: chart points (cumulative profit, stack), VPIP/PFR %, bb/100,
+│   │   ├── SessionHandStats        # record: chart points (cumulative profit, stack), VPIP/PFR/WTSD/W$SD/WWSF %, bb/100,
 │   │   │                           #   best/worst hand (in bb), result by position; of(List<SessionHand>)
 │   │   ├── SessionHand             # read DTO of HandResult (the fields the stats need); of(HandResult)
 │   │   └── web
@@ -375,7 +385,7 @@ Write and read use cases are separated:
 | `GET /v1/hands` | paginated hands | filters: `handId`, `sessionId`, `sessionType` (`CASH_GAME`/`TOURNAMENT`; invalid → 400), `heroCards` (space-separated cards), `handRank`, `position` (`BTN`/`SB`/`BB`/`CO`/`MP`/`UTG`; invalid → 400); default sort `time,desc`, size 20 |
 | `GET /v1/sessions` | paginated sessions | optional filter `type` (`CASH_GAME`/`TOURNAMENT`; invalid → 400); each item has the common fields `{sessionId, type, handCount, startTime, endTime, netProfit}` plus its type's own: cash `{bigBlind}`, tournament `{buyIn, prize, finishPosition, realMoney, outcome}` (`outcome` = `TournamentOutcome` name) — `type` is the discriminator, a cash item never carries tournament fields and vice versa (`netProfit` is −buy-in, `prize` 0 and `finishPosition` 0 (unknown) for a tournament without hero finish line; `endTime` = start of the last hand); default sort `startTime,desc`, size 20 |
 | `GET /v1/sessions/{sessionId}` | one session | same body as an item of `GET /v1/sessions`; unknown id → 404 (`ProblemDetail`). The id contains spaces/`$`/`'`: the client must URL-encode it |
-| `GET /v1/sessions/{sessionId}/hand-stats` | hand-derived stats of one session | `{points[], vpipPercentage, pfrPercentage, bbPer100, bestHand, worstHand, byPosition[]}`. `points` = one per hand ordered by time `{handId, time, netProfit, netProfitInBb, cumulativeNetProfit, cumulativeNetProfitInBb, startingStack, stackInBb}` (`stackInBb` = `startingStack / blindValue` of that hand: the tournament chart in bb; the cumulative bb result is **not** a stack in tournaments, since the blinds grow); best/worst hand by `netProfitInBb` `{handId, time, heroCards, position, handRank, netProfit, netProfitInBb}`; `resultsByPosition` in `Position` order `{position, hands, netProfit, netProfitInBb}`. Amounts in the session's unit (tournament hands: chips). Session without hands → 404. URL-encode the id |
+| `GET /v1/sessions/{sessionId}/hand-stats` | hand-derived stats of one session | `{points[], vpipPercentage, pfrPercentage, wentToShowdownPercentage, wonAtShowdownPercentage, wonWhenSawFlopPercentage, bbPer100, bestHand, worstHand, byPosition[]}` (the last three `null` when the hero never saw a flop / a showdown in the session). `points` = one per hand ordered by time `{handId, time, netProfit, netProfitInBb, cumulativeNetProfit, cumulativeNetProfitInBb, startingStack, stackInBb}` (`stackInBb` = `startingStack / blindValue` of that hand: the tournament chart in bb; the cumulative bb result is **not** a stack in tournaments, since the blinds grow); best/worst hand by `netProfitInBb` `{handId, time, heroCards, position, handRank, netProfit, netProfitInBb}`; `resultsByPosition` in `Position` order `{position, hands, netProfit, netProfitInBb}`. Amounts in the session's unit (tournament hands: chips). Session without hands → 404. URL-encode the id |
 | `GET /v1/hands/{handId}/replay` | visual replay of one hand | `{handId, sessionId, sessionType, time, blindValue, maxSeats, buttonSeat, seats[], streets[], results[]}`. `seats` in seat order `{seat, playerName, position, startingStack, startingStackInBb, cards, hero, dealtIn}`; `streets` reached (`PRE_FLOP`..`RIVER`) `{street, newCards, board, potAtStart, actions[]}`, `actions` in order (antes and blinds included) `{playerName, position, type (ActionType name), amount (raise = "to" amount; `null` for fold/check), amountInBb, allIn, potAfter, stackAfter}` — the client jumps to any step from `potAfter`/`stackAfter`, without poker rules; `results` of the players dealt in `{playerName, position, collected, netProfit, netProfitInBb, cards}`. Amounts in the session's unit. Unknown hand → 404 |
 | `POST /v1/equity` | heads-up equity | JSON `{heroCards, villainCards, board}` (space-separated cards; `board` empty/absent = pre-flop, else 3/4/5 cards). Returns `{heroEquity, villainEquity, tieProbability, totalScenarios}`. Invalid/duplicated cards → 400. Pre-flop is a Monte Carlo estimate |
 

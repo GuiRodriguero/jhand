@@ -10,6 +10,7 @@ import static java.math.BigDecimal.ZERO;
 import static java.math.RoundingMode.HALF_UP;
 
 public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, BigDecimal pfrPercentage,
+		BigDecimal wentToShowdownPercentage, BigDecimal wonAtShowdownPercentage, BigDecimal wonWhenSawFlopPercentage,
 		BigDecimal bbPer100, SessionHand bestHand, SessionHand worstHand, List<PositionResult> resultsByPosition) {
 
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
@@ -41,6 +42,10 @@ public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, Bi
 		BigDecimal profitInBb = ZERO;
 		int vpipCount = 0;
 		int pfrCount = 0;
+		int sawFlopCount = 0;
+		int wonWhenSawFlopCount = 0;
+		int showdownCount = 0;
+		int wonAtShowdownCount = 0;
 
 		for (SessionHand hand : hands) {
 			profit = profit.add(hand.netProfit());
@@ -49,10 +54,16 @@ public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, Bi
 					hand.startingStack(), hand.startingStack().divide(hand.blindValue(), 2, HALF_UP)));
 			vpipCount += hand.vpip() ? 1 : 0;
 			pfrCount += hand.pfr() ? 1 : 0;
+			sawFlopCount += hand.sawFlop() ? 1 : 0;
+			wonWhenSawFlopCount += hand.sawFlop() && hand.wonPot() ? 1 : 0;
+			showdownCount += hand.wentToShowdown() ? 1 : 0;
+			wonAtShowdownCount += hand.wentToShowdown() && hand.wonPot() ? 1 : 0;
 		}
 
 		int handCount = hands.size();
 		return new SessionHandStats(points, percentage(vpipCount, handCount), percentage(pfrCount, handCount),
+				percentage(showdownCount, sawFlopCount), percentage(wonAtShowdownCount, showdownCount),
+				percentage(wonWhenSawFlopCount, sawFlopCount),
 				profitInBb.multiply(HUNDRED).divide(BigDecimal.valueOf(handCount), 2, HALF_UP),
 				hands.stream().max(BY_NET_PROFIT_IN_BB).orElseThrow(),
 				hands.stream().min(BY_NET_PROFIT_IN_BB).orElseThrow(), byPosition(hands));
@@ -72,6 +83,9 @@ public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, Bi
 	}
 
 	private static BigDecimal percentage(int count, int total) {
+		if (total == 0) {
+			return null;
+		}
 		return BigDecimal.valueOf(count).multiply(HUNDRED).divide(BigDecimal.valueOf(total), 2, HALF_UP);
 	}
 

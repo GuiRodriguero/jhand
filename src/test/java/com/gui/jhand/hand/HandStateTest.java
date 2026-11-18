@@ -1,6 +1,7 @@
 package com.gui.jhand.hand;
 
 import com.gui.jhand.core.exception.BusinessException;
+import com.gui.jhand.core.poker.PocketCards;
 import com.gui.jhand.core.utils.ChipsUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,6 +74,26 @@ class HandStateTest {
 		handState.subtractTotalInvested(ChipsUtils.of(700.0));
 
 		assertThat(handState).isEqualTo(expected);
+	}
+
+	@Test
+	void should_be_in_hand_when_dealt_and_not_folded() {
+		handState.setHeroCards(PocketCards.fromHandHistory("As Kd"));
+
+		assertThat(handState.isHeroInHand()).isTrue();
+	}
+
+	@Test
+	void should_not_be_in_hand_after_folding() {
+		handState.setHeroCards(PocketCards.fromHandHistory("As Kd"));
+		handState.setHeroFolded(true);
+
+		assertThat(handState.isHeroInHand()).isFalse();
+	}
+
+	@Test
+	void should_not_be_in_hand_when_not_dealt() {
+		assertThat(handState.isHeroInHand()).isFalse();
 	}
 
 	@Test

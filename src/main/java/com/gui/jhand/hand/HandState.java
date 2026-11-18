@@ -34,6 +34,12 @@ public class HandState {
 
 	private boolean pfr;
 
+	private boolean heroFolded;
+
+	private boolean sawFlop;
+
+	private boolean wentToShowdown;
+
 	private BigDecimal totalInvested = ZERO;
 
 	private BigDecimal currentStreetInvestment = ZERO;
@@ -78,6 +84,10 @@ public class HandState {
 
 	public void subtractTotalInvested(BigDecimal amount) {
 		this.totalInvested = this.totalInvested.subtract(amount);
+	}
+
+	public boolean isHeroInHand() {
+		return this.heroCards != null && !this.heroFolded;
 	}
 
 	public BigDecimal getNetProfit() {
