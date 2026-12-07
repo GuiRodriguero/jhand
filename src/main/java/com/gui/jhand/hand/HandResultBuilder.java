@@ -6,6 +6,7 @@ import com.gui.jhand.pokersession.SessionType;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -15,6 +16,8 @@ class HandResultBuilder {
 	private final ActionHandlerRegistry handlers;
 
 	private final HandRankResolver handRankResolver;
+
+	private final AllInEvResolver allInEvResolver;
 
 	HandResult build(List<Action> actions, String rawHand, String sessionId, SessionType sessionType, String heroName) {
 		HandState state = new HandState(heroName, sessionId);
@@ -26,6 +29,9 @@ class HandResultBuilder {
 
 			handlers.getHandlers(action.getType()).forEach(handler -> handler.handle(action, state));
 		}
+
+		BigDecimal allInEquity = allInEvResolver.heroEquity(state).orElse(null);
+		BigDecimal allInEvNetProfit = state.getAllInEvNetProfit(allInEquity);
 
 		return HandResult.builder()
 			.handId(state.getHandId())
@@ -53,6 +59,9 @@ class HandResultBuilder {
 			.totalCollected(state.getTotalCollected())
 			.netProfit(state.getNetProfit())
 			.netProfitInBb(state.getNetProfitInBb())
+			.allInEquity(allInEquity)
+			.allInEvNetProfit(allInEvNetProfit)
+			.allInEvNetProfitInBb(state.inBb(allInEvNetProfit))
 			.totalPot(state.getTotalPot())
 			.handRank(handRankResolver.calculatedRank(state.getHeroCards(), state.getBoard()))
 			.board(state.getBoard())

@@ -1,6 +1,7 @@
 package com.gui.jhand.hand;
 
 import com.gui.jhand.core.exception.BusinessException;
+import com.gui.jhand.core.poker.Board;
 import com.gui.jhand.core.poker.PocketCards;
 import com.gui.jhand.core.utils.ChipsUtils;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,6 +9,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.math.BigDecimal;
+import java.util.List;
+
+import static com.gui.jhand.action.ActionStreet.*;
 import static java.math.BigDecimal.ZERO;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -212,6 +217,81 @@ class HandStateTest {
 		handState.addTotalCollected(ChipsUtils.of(1000.0));
 
 		assertThatThrownBy(handState::getNetProfitInBb).isInstanceOf(BusinessException.class);
+	}
+
+	@Test
+	void should_find_a_pre_flop_all_in_with_no_board_card() {
+		showdownAgainst("villain showed [kh kd] and lost");
+
+		assertThat(handState.getAllInShowdown()).contains(new AllInShowdown(PocketCards.fromHandHistory("As Ad"),
+				PocketCards.fromHandHistory("Kh Kd"), new Board(List.of())));
+	}
+
+	@Test
+	void should_find_a_flop_all_in_with_the_flop_cards() {
+		showdownAgainst("villain showed [kh kd] and lost");
+		handState.setLastActionStreet(FLOP);
+
+		assertThat(handState.getAllInShowdown()).contains(new AllInShowdown(PocketCards.fromHandHistory("As Ad"),
+				PocketCards.fromHandHistory("Kh Kd"), Board.fromString("2c 7d 9h")));
+	}
+
+	@Test
+	void should_find_a_turn_all_in_with_the_turn_cards_against_mucked_cards() {
+		showdownAgainst("villain mucked [kh kd]");
+		handState.setLastActionStreet(TURN);
+
+		assertThat(handState.getAllInShowdown()).contains(new AllInShowdown(PocketCards.fromHandHistory("As Ad"),
+				PocketCards.fromHandHistory("Kh Kd"), Board.fromString("2c 7d 9h Ks")));
+	}
+
+	@Test
+	void should_not_find_an_all_in_when_the_betting_reached_the_river() {
+		showdownAgainst("villain showed [kh kd] and lost");
+		handState.setLastActionStreet(RIVER);
+
+		assertThat(handState.getAllInShowdown()).isEmpty();
+	}
+
+	@Test
+	void should_not_find_an_all_in_without_showdown() {
+		showdownAgainst("villain showed [kh kd] and lost");
+		handState.setWentToShowdown(false);
+
+		assertThat(handState.getAllInShowdown()).isEmpty();
+	}
+
+	@Test
+	void should_not_find_a_multiway_all_in() {
+		showdownAgainst("villain showed [kh kd] and lost");
+		handState.addSummaryLine("other", "seat 3: other showed [qh qd] and lost");
+
+		assertThat(handState.getAllInShowdown()).isEmpty();
+	}
+
+	@Test
+	void should_keep_the_actual_result_as_all_in_ev_without_all_in_equity() {
+		handState.addTotalCollected(ChipsUtils.of(1000.0));
+		handState.addTotalInvested(ChipsUtils.of(500.0));
+
+		assertThat(handState.getAllInEvNetProfit(null)).isEqualTo(ChipsUtils.of(500.0));
+	}
+
+	@Test
+	void should_get_the_all_in_ev_from_the_equity_share_of_the_pot() {
+		handState.setTotalPot(ChipsUtils.of(1000.0));
+		handState.addTotalInvested(ChipsUtils.of(500.0));
+
+		assertThat(handState.getAllInEvNetProfit(new BigDecimal("0.8125"))).isEqualTo(ChipsUtils.of(312.5));
+	}
+
+	private void showdownAgainst(String villainResult) {
+		handState.setHeroCards(PocketCards.fromHandHistory("As Ad"));
+		handState.setBoard(Board.fromString("2c 7d 9h Ks 3s"));
+		handState.setWentToShowdown(true);
+		handState.addSummaryLine("hero", "seat 1: hero showed [as ad] and won (100)");
+		handState.addSummaryLine("villain", "seat 2: " + villainResult);
+		handState.addSummaryLine("folder", "seat 3: folder folded before flop");
 	}
 
 	private void seatFourPlayers(String button, String smallBlind, String bigBlind, String underTheGun) {

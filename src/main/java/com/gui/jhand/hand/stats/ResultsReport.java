@@ -18,8 +18,8 @@ import static java.math.BigDecimal.ZERO;
 import static java.math.RoundingMode.HALF_UP;
 import static java.util.stream.Collectors.*;
 
-public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal wonWithShowdownInBb,
-		BigDecimal wonWithoutShowdownInBb, BigDecimal bbPer100, List<Point> points,
+public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb, BigDecimal wonWithShowdownInBb,
+		BigDecimal wonWithoutShowdownInBb, BigDecimal bbPer100, BigDecimal evBbPer100, List<Point> points,
 		List<Breakdown<Position>> byPosition, List<Breakdown<PotType>> byPotType, List<Breakdown<YearMonth>> byMonth,
 		List<Breakdown<StartingHand>> heatmap) {
 
@@ -35,35 +35,46 @@ public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal wonWit
 		heatmap = List.copyOf(heatmap);
 	}
 
-	public record Point(int handNumber, String handId, Instant time, BigDecimal winLossInBb,
+	public record Point(int handNumber, String handId, Instant time, BigDecimal winLossInBb, BigDecimal allInEvInBb,
 			BigDecimal wonWithShowdownInBb, BigDecimal wonWithoutShowdownInBb) {
 
 	}
 
-	public record Breakdown<K>(K key, int hands, BigDecimal winLossInBb, BigDecimal bbPer100) {
+	public record Breakdown<K>(K key, int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb, BigDecimal bbPer100,
+			BigDecimal evBbPer100) {
+
+		static <K> Breakdown<K> of(K key, List<HandOutcome> hands) {
+			BigDecimal winLoss = sum(hands, HandOutcome::netProfitInBb);
+			BigDecimal allInEv = sum(hands, HandOutcome::allInEvNetProfitInBb);
+			return new Breakdown<>(key, hands.size(), winLoss, allInEv, per100(winLoss, hands.size()),
+					per100(allInEv, hands.size()));
+		}
 
 	}
 
 	static ResultsReport of(List<HandOutcome> hands, ZoneId zone) {
 		List<Point> points = new ArrayList<>(hands.size());
 		BigDecimal winLoss = ZERO;
+		BigDecimal allInEv = ZERO;
 		BigDecimal withShowdown = ZERO;
 		BigDecimal withoutShowdown = ZERO;
 
 		for (HandOutcome hand : hands) {
 			winLoss = winLoss.add(hand.netProfitInBb());
+			allInEv = allInEv.add(hand.allInEvNetProfitInBb());
 			if (hand.wentToShowdown()) {
 				withShowdown = withShowdown.add(hand.netProfitInBb());
 			}
 			else {
 				withoutShowdown = withoutShowdown.add(hand.netProfitInBb());
 			}
-			points
-				.add(new Point(points.size() + 1, hand.handId(), hand.time(), winLoss, withShowdown, withoutShowdown));
+			points.add(new Point(points.size() + 1, hand.handId(), hand.time(), winLoss, allInEv, withShowdown,
+					withoutShowdown));
 		}
 
-		return new ResultsReport(hands.size(), winLoss, withShowdown, withoutShowdown, bbPer100(winLoss, hands.size()),
-				sample(points), breakdown(hands, HandOutcome::position, () -> new EnumMap<>(Position.class)),
+		return new ResultsReport(hands.size(), winLoss, allInEv, withShowdown, withoutShowdown,
+				per100(winLoss, hands.size()), per100(allInEv, hands.size()), sample(points),
+				breakdown(hands, HandOutcome::position, () -> new EnumMap<>(Position.class)),
 				breakdown(hands, HandOutcome::potType, () -> new EnumMap<>(PotType.class)),
 				breakdown(hands, hand -> YearMonth.from(hand.time().atZone(zone)), TreeMap::new), heatmap(hands));
 	}
@@ -77,7 +88,7 @@ public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal wonWit
 
 		return StartingHand.grid()
 			.stream()
-			.map(startingHand -> played.getOrDefault(startingHand, new Breakdown<>(startingHand, 0, ZERO, null)))
+			.map(startingHand -> played.getOrDefault(startingHand, Breakdown.of(startingHand, List.of())))
 			.toList();
 	}
 
@@ -92,24 +103,24 @@ public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal wonWit
 	}
 
 	private static <K> List<Breakdown<K>> breakdown(List<HandOutcome> hands, Function<HandOutcome, K> key,
-			Supplier<Map<K, List<BigDecimal>>> map) {
+			Supplier<Map<K, List<HandOutcome>>> map) {
 		return hands.stream()
-			.collect(groupingBy(key, map, mapping(HandOutcome::netProfitInBb, toList())))
+			.collect(groupingBy(key, map, toList()))
 			.entrySet()
 			.stream()
-			.map(entry -> {
-				BigDecimal winLoss = entry.getValue().stream().reduce(ZERO, BigDecimal::add);
-				return new Breakdown<>(entry.getKey(), entry.getValue().size(), winLoss,
-						bbPer100(winLoss, entry.getValue().size()));
-			})
+			.map(entry -> Breakdown.of(entry.getKey(), entry.getValue()))
 			.toList();
 	}
 
-	private static BigDecimal bbPer100(BigDecimal winLoss, int hands) {
+	private static BigDecimal sum(List<HandOutcome> hands, Function<HandOutcome, BigDecimal> amount) {
+		return hands.stream().map(amount).reduce(ZERO, BigDecimal::add);
+	}
+
+	private static BigDecimal per100(BigDecimal amount, int hands) {
 		if (hands == 0) {
 			return null;
 		}
-		return winLoss.multiply(HUNDRED).divide(BigDecimal.valueOf(hands), 2, HALF_UP);
+		return amount.multiply(HUNDRED).divide(BigDecimal.valueOf(hands), 2, HALF_UP);
 	}
 
 }

@@ -84,6 +84,15 @@ public class HandResult {
 	@Column(precision = 12, scale = 2)
 	private BigDecimal netProfitInBb;
 
+	@Column(precision = 5, scale = 4)
+	private BigDecimal allInEquity;
+
+	@Column(precision = 12, scale = 2)
+	private BigDecimal allInEvNetProfit;
+
+	@Column(precision = 12, scale = 2)
+	private BigDecimal allInEvNetProfitInBb;
+
 	@Column(precision = 12, scale = 2)
 	private BigDecimal totalPot;
 

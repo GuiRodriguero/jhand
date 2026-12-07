@@ -29,40 +29,50 @@ class ResultsReportTest {
 	private static final ZoneId SAO_PAULO = ZoneId.of("America/Sao_Paulo");
 
 	@Test
-	void should_accumulate_win_loss_split_by_showdown() {
-		HandOutcome wonAtShowdown = hand("1", "2026-02-01T01:00:00Z", BTN, THREE_BET, "10.00", true);
-		HandOutcome lostWithoutShowdown = hand("2", "2026-02-10T12:00:00Z", BB, SINGLE_RAISED, "-4.00", false);
-		HandOutcome wonWithoutShowdown = hand("3", "2026-02-11T12:00:00Z", BTN, SINGLE_RAISED, "2.00", false);
+	void should_accumulate_win_loss_and_all_in_ev_split_by_showdown() {
+		HandOutcome luckyAllIn = hand("1", "2026-02-01T01:00:00Z", BTN, THREE_BET, "10.00", "6.00", true);
+		HandOutcome lostWithoutShowdown = hand("2", "2026-02-10T12:00:00Z", BB, SINGLE_RAISED, "-4.00", "-4.00", false);
+		HandOutcome wonWithoutShowdown = hand("3", "2026-02-11T12:00:00Z", BTN, SINGLE_RAISED, "2.00", "2.00", false);
 
-		ResultsReport report = ResultsReport.of(List.of(wonAtShowdown, lostWithoutShowdown, wonWithoutShowdown),
+		ResultsReport report = ResultsReport.of(List.of(luckyAllIn, lostWithoutShowdown, wonWithoutShowdown),
 				SAO_PAULO);
 
 		assertThat(report.hands()).isEqualTo(3);
 		assertThat(report.winLossInBb()).isEqualTo(ChipsUtils.of("8.00"));
+		assertThat(report.allInEvInBb()).isEqualTo(ChipsUtils.of("4.00"));
 		assertThat(report.wonWithShowdownInBb()).isEqualTo(ChipsUtils.of("10.00"));
 		assertThat(report.wonWithoutShowdownInBb()).isEqualTo(ChipsUtils.of("-2.00"));
 		assertThat(report.bbPer100()).isEqualTo(ChipsUtils.of("266.67"));
+		assertThat(report.evBbPer100()).isEqualTo(ChipsUtils.of("133.33"));
 		assertThat(report.points()).containsExactly(
-				new Point(1, "1", wonAtShowdown.time(), ChipsUtils.of("10.00"), ChipsUtils.of("10.00"), ZERO),
-				new Point(2, "2", lostWithoutShowdown.time(), ChipsUtils.of("6.00"), ChipsUtils.of("10.00"),
-						ChipsUtils.of("-4.00")),
-				new Point(3, "3", wonWithoutShowdown.time(), ChipsUtils.of("8.00"), ChipsUtils.of("10.00"),
-						ChipsUtils.of("-2.00")));
+				new Point(1, "1", luckyAllIn.time(), ChipsUtils.of("10.00"), ChipsUtils.of("6.00"),
+						ChipsUtils.of("10.00"), ZERO),
+				new Point(2, "2", lostWithoutShowdown.time(), ChipsUtils.of("6.00"), ChipsUtils.of("2.00"),
+						ChipsUtils.of("10.00"), ChipsUtils.of("-4.00")),
+				new Point(3, "3", wonWithoutShowdown.time(), ChipsUtils.of("8.00"), ChipsUtils.of("4.00"),
+						ChipsUtils.of("10.00"), ChipsUtils.of("-2.00")));
 		assertThat(report.byPosition()).containsExactly(
-				new Breakdown<>(BTN, 2, ChipsUtils.of("12.00"), ChipsUtils.of("600.00")),
-				new Breakdown<>(BB, 1, ChipsUtils.of("-4.00"), ChipsUtils.of("-400.00")));
+				new Breakdown<>(BTN, 2, ChipsUtils.of("12.00"), ChipsUtils.of("8.00"), ChipsUtils.of("600.00"),
+						ChipsUtils.of("400.00")),
+				new Breakdown<>(BB, 1, ChipsUtils.of("-4.00"), ChipsUtils.of("-4.00"), ChipsUtils.of("-400.00"),
+						ChipsUtils.of("-400.00")));
 		assertThat(report.byPotType()).containsExactly(
-				new Breakdown<>(SINGLE_RAISED, 2, ChipsUtils.of("-2.00"), ChipsUtils.of("-100.00")),
-				new Breakdown<>(THREE_BET, 1, ChipsUtils.of("10.00"), ChipsUtils.of("1000.00")));
+				new Breakdown<>(SINGLE_RAISED, 2, ChipsUtils.of("-2.00"), ChipsUtils.of("-2.00"),
+						ChipsUtils.of("-100.00"), ChipsUtils.of("-100.00")),
+				new Breakdown<>(THREE_BET, 1, ChipsUtils.of("10.00"), ChipsUtils.of("6.00"), ChipsUtils.of("1000.00"),
+						ChipsUtils.of("600.00")));
 		assertThat(report.byMonth()).containsExactly(
-				new Breakdown<>(YearMonth.of(2026, 1), 1, ChipsUtils.of("10.00"), ChipsUtils.of("1000.00")),
-				new Breakdown<>(YearMonth.of(2026, 2), 2, ChipsUtils.of("-2.00"), ChipsUtils.of("-100.00")));
+				new Breakdown<>(YearMonth.of(2026, 1), 1, ChipsUtils.of("10.00"), ChipsUtils.of("6.00"),
+						ChipsUtils.of("1000.00"), ChipsUtils.of("600.00")),
+				new Breakdown<>(YearMonth.of(2026, 2), 2, ChipsUtils.of("-2.00"), ChipsUtils.of("-2.00"),
+						ChipsUtils.of("-100.00"), ChipsUtils.of("-100.00")));
 	}
 
 	@Test
 	void should_sample_points_keeping_the_first_and_the_last_hand() {
 		List<HandOutcome> hands = IntStream.rangeClosed(1, 2500)
-			.mapToObj(number -> hand(String.valueOf(number), "2026-02-01T12:00:00Z", BTN, SINGLE_RAISED, "1.00", false))
+			.mapToObj(number -> hand(String.valueOf(number), "2026-02-01T12:00:00Z", BTN, SINGLE_RAISED, "1.00", "1.00",
+					false))
 			.toList();
 
 		ResultsReport report = ResultsReport.of(hands, ZoneOffset.UTC);
@@ -81,17 +91,17 @@ class ResultsReportTest {
 		HandOutcome kingAceOffsuit = hand("2", "Kh Ac", "-4.00");
 		HandOutcome queens = hand("3", "Qh Qd", "2.00");
 		HandOutcome withoutCards = new HandOutcome("4", Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED, null,
-				ChipsUtils.of("1.00"), false);
+				ChipsUtils.of("1.00"), ChipsUtils.of("1.00"), false);
 
 		ResultsReport report = ResultsReport.of(List.of(aceKingOffsuit, kingAceOffsuit, queens, withoutCards),
 				ZoneOffset.UTC);
 
 		assertThat(report.heatmap()).extracting(Breakdown::key).isEqualTo(StartingHand.grid());
-		assertThat(cell(report, "AKo"))
-			.isEqualTo(new Breakdown<>(cell(report, "AKo").key(), 2, ChipsUtils.of("6.00"), ChipsUtils.of("300.00")));
-		assertThat(cell(report, "QQ"))
-			.isEqualTo(new Breakdown<>(cell(report, "QQ").key(), 1, ChipsUtils.of("2.00"), ChipsUtils.of("200.00")));
-		assertThat(cell(report, "AA")).isEqualTo(new Breakdown<>(cell(report, "AA").key(), 0, ZERO, null));
+		assertThat(cell(report, "AKo")).isEqualTo(new Breakdown<>(cell(report, "AKo").key(), 2, ChipsUtils.of("6.00"),
+				ChipsUtils.of("6.00"), ChipsUtils.of("300.00"), ChipsUtils.of("300.00")));
+		assertThat(cell(report, "QQ")).isEqualTo(new Breakdown<>(cell(report, "QQ").key(), 1, ChipsUtils.of("2.00"),
+				ChipsUtils.of("2.00"), ChipsUtils.of("200.00"), ChipsUtils.of("200.00")));
+		assertThat(cell(report, "AA")).isEqualTo(new Breakdown<>(cell(report, "AA").key(), 0, ZERO, ZERO, null, null));
 		assertThat(report.heatmap().stream().mapToInt(Breakdown::hands).sum()).isEqualTo(3);
 	}
 
@@ -99,8 +109,9 @@ class ResultsReportTest {
 	void should_report_nothing_without_hands() {
 		ResultsReport report = ResultsReport.of(List.of(), ZoneOffset.UTC);
 
-		assertThat(report).isEqualTo(new ResultsReport(0, ZERO, ZERO, ZERO, null, List.of(), List.of(), List.of(),
-				List.of(), StartingHand.grid().stream().map(hand -> new Breakdown<>(hand, 0, ZERO, null)).toList()));
+		assertThat(report).isEqualTo(new ResultsReport(0, ZERO, ZERO, ZERO, ZERO, null, null, List.of(), List.of(),
+				List.of(), List.of(),
+				StartingHand.grid().stream().map(hand -> new Breakdown<>(hand, 0, ZERO, ZERO, null, null)).toList()));
 	}
 
 	private static Breakdown<StartingHand> cell(ResultsReport report, String startingHand) {
@@ -113,13 +124,14 @@ class ResultsReportTest {
 
 	private static HandOutcome hand(String handId, String heroCards, String netProfitInBb) {
 		return new HandOutcome(handId, Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED,
-				PocketCards.fromHandHistory(heroCards), ChipsUtils.of(netProfitInBb), false);
+				PocketCards.fromHandHistory(heroCards), ChipsUtils.of(netProfitInBb), ChipsUtils.of(netProfitInBb),
+				false);
 	}
 
 	private static HandOutcome hand(String handId, String time, Position position, PotType potType,
-			String netProfitInBb, boolean wentToShowdown) {
+			String netProfitInBb, String allInEvNetProfitInBb, boolean wentToShowdown) {
 		return new HandOutcome(handId, Instant.parse(time), position, potType, PocketCards.fromHandHistory("As Kd"),
-				ChipsUtils.of(netProfitInBb), wentToShowdown);
+				ChipsUtils.of(netProfitInBb), ChipsUtils.of(allInEvNetProfitInBb), wentToShowdown);
 	}
 
 }

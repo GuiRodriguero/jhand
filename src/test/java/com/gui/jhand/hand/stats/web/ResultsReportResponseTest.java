@@ -21,23 +21,29 @@ class ResultsReportResponseTest {
 
 	@Test
 	void should_instantiate() {
-		Point point = new Point(1, "1", Instant.parse("2026-02-01T12:00:00Z"), BigDecimal.ONE, BigDecimal.ONE,
-				BigDecimal.ZERO);
-		Breakdown<Position> position = new Breakdown<>(Position.BTN, 1, BigDecimal.ONE, BigDecimal.TEN);
-		Breakdown<PotType> potType = new Breakdown<>(PotType.THREE_BET, 1, BigDecimal.ONE, BigDecimal.TEN);
-		Breakdown<YearMonth> month = new Breakdown<>(YearMonth.of(2026, 2), 1, BigDecimal.ONE, BigDecimal.TEN);
-		Breakdown<StartingHand> cell = new Breakdown<>(StartingHand.of(PocketCards.fromHandHistory("Ad Kd")), 1,
-				BigDecimal.ONE, BigDecimal.TEN);
-		ResultsReport report = new ResultsReport(1, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.TEN,
-				List.of(point), List.of(position), List.of(potType), List.of(month), List.of(cell));
+		Point point = new Point(1, "1", Instant.parse("2026-02-01T12:00:00Z"), amount(1), amount(2), amount(3),
+				amount(4));
+		Breakdown<Position> position = new Breakdown<>(Position.BTN, 5, amount(6), amount(7), amount(8), amount(9));
+		Breakdown<PotType> potType = new Breakdown<>(PotType.THREE_BET, 10, amount(11), amount(12), amount(13),
+				amount(14));
+		Breakdown<YearMonth> month = new Breakdown<>(YearMonth.of(2026, 2), 15, amount(16), amount(17), amount(18),
+				amount(19));
+		Breakdown<StartingHand> cell = new Breakdown<>(StartingHand.of(PocketCards.fromHandHistory("Ad Kd")), 20,
+				amount(21), amount(22), amount(23), amount(24));
+		ResultsReport report = new ResultsReport(25, amount(26), amount(27), amount(28), amount(29), amount(30),
+				amount(31), List.of(point), List.of(position), List.of(potType), List.of(month), List.of(cell));
 
-		assertThat(ResultsReportResponse.of(report))
-			.isEqualTo(new ResultsReportResponse(1, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.TEN,
-					List.of(new PointResponse(1, "1", point.time(), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO)),
-					List.of(new PositionResponse("BTN", 1, BigDecimal.ONE, BigDecimal.TEN)),
-					List.of(new PotTypeResponse("THREE_BET", 1, BigDecimal.ONE, BigDecimal.TEN)),
-					List.of(new MonthResponse("2026-02", 1, BigDecimal.ONE, BigDecimal.TEN)),
-					List.of(new HeatmapCellResponse("AKs", 1, BigDecimal.ONE, BigDecimal.TEN))));
+		assertThat(ResultsReportResponse.of(report)).isEqualTo(
+				new ResultsReportResponse(25, amount(26), amount(27), amount(28), amount(29), amount(30), amount(31),
+						List.of(new PointResponse(1, "1", point.time(), amount(1), amount(2), amount(3), amount(4))),
+						List.of(new PositionResponse("BTN", 5, amount(6), amount(7), amount(8), amount(9))),
+						List.of(new PotTypeResponse("THREE_BET", 10, amount(11), amount(12), amount(13), amount(14))),
+						List.of(new MonthResponse("2026-02", 15, amount(16), amount(17), amount(18), amount(19))),
+						List.of(new HeatmapCellResponse("AKs", 20, amount(21), amount(22), amount(23), amount(24)))));
+	}
+
+	private static BigDecimal amount(int value) {
+		return BigDecimal.valueOf(value);
 	}
 
 }

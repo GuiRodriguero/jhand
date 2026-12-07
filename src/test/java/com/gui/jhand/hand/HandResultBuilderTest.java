@@ -5,13 +5,17 @@ import com.gui.jhand.action.handler.*;
 import com.gui.jhand.core.poker.Board;
 import com.gui.jhand.core.poker.Card;
 import com.gui.jhand.core.utils.ChipsUtils;
+import com.gui.jhand.equity.EquityCalculator;
+import com.gui.jhand.equity.EquityResult;
 import com.gui.jhand.parser.PokerStarsParser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mockito;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,11 +31,14 @@ import static com.gui.jhand.pokersession.SessionType.TOURNAMENT;
 import static java.math.BigDecimal.ZERO;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(OutputCaptureExtension.class)
 class HandResultBuilderTest {
 
 	private HandResultBuilder builder;
+
+	private EquityCalculator equityCalculator;
 
 	private List<Action> actions;
 
@@ -45,9 +52,25 @@ class HandResultBuilderTest {
 				new DealtToHeroHandler(), new UncalledBetHandler(), new PostAnteHandler(), new SeatSummaryHandler(),
 				new InvestmentHandler(), new TimeHandler(), new BoardHandler(), new BigBlindLevelHandler(),
 				new TotalPotHandler(), new SeatInfoHandler(), new FoldHandler(), new FlopHandler(),
-				new ShowdownHandler(), new PreFlopActionHandler());
+				new ShowdownHandler(), new PreFlopActionHandler(), new LastActionStreetHandler());
 
-		builder = new HandResultBuilder(new ActionHandlerRegistry(handlers), new HandRankResolver());
+		equityCalculator = Mockito.mock(EquityCalculator.class);
+		builder = new HandResultBuilder(new ActionHandlerRegistry(handlers), new HandRankResolver(),
+				new AllInEvResolver(equityCalculator));
+	}
+
+	@Test
+	void should_replace_the_result_by_the_all_in_ev_with_the_equity_when_the_money_went_in() {
+		String hand = validWonWithShowdown();
+		when(equityCalculator.calculate(fromHandHistory("Qd Jh"), fromHandHistory("6s 3h"), new Board(List.of())))
+			.thenReturn(EquityResult.of(3, 1, 0));
+
+		HandResult result = builder.build(parser.parse(hand), hand, "My Session", TOURNAMENT, "GuiRodri2013");
+
+		assertThat(result.getAllInEquity()).isEqualTo(new BigDecimal("0.7500"));
+		assertThat(result.getAllInEvNetProfit()).isEqualTo(ChipsUtils.of("897.50"));
+		assertThat(result.getAllInEvNetProfitInBb()).isEqualTo(ChipsUtils.of("1.12"));
+		assertThat(result.getNetProfitInBb()).isEqualTo(ChipsUtils.of("1.90"));
 	}
 
 	@Test
@@ -82,7 +105,8 @@ class HandResultBuilderTest {
 		HandResult expected = HandResult.of("259827261990", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771774381),
 				fromHandHistory("Qd Jh"), UTG, PotType.SINGLE_RAISED, ChipsUtils.of(800.0), ChipsUtils.of(2184.0), true,
 				true, true, true, false, false, false, false, false, false, false, false, ChipsUtils.of(970.0),
-				ChipsUtils.of(2490.0), ChipsUtils.of(1520.0), ChipsUtils.of(1.90), ChipsUtils.of(2490.0), PAIR,
+				ChipsUtils.of(2490.0), ChipsUtils.of(1520.0), ChipsUtils.of(1.90), null, ChipsUtils.of(1520.0),
+				ChipsUtils.of(1.90), ChipsUtils.of(2490.0), PAIR,
 				Board.of(Card.fromHandHistory("Jc"), Card.fromHandHistory("6c"), Card.fromHandHistory("2c"),
 						Card.fromHandHistory("8s"), Card.fromHandHistory("As")),
 				hand);
@@ -98,9 +122,9 @@ class HandResultBuilderTest {
 		HandResult expected = HandResult.of("259827220105", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771774150),
 				fromHandHistory("2h Ac"), MP, PotType.THREE_BET, ChipsUtils.of(600.0), ChipsUtils.of(4889.0), true,
 				true, true, true, false, false, true, false, false, false, false, false, ChipsUtils.of(2555.0), ZERO,
-				ChipsUtils.of(-2555.0), ChipsUtils.of(-4.26), ChipsUtils.of(6210.0), PAIR,
-				Board.of(Card.fromHandHistory("Qs"), Card.fromHandHistory("Jd"), Card.fromHandHistory("9c"),
-						Card.fromHandHistory("6h"), Card.fromHandHistory("9h")),
+				ChipsUtils.of(-2555.0), ChipsUtils.of(-4.26), null, ChipsUtils.of(-2555.0), ChipsUtils.of(-4.26),
+				ChipsUtils.of(6210.0), PAIR, Board.of(Card.fromHandHistory("Qs"), Card.fromHandHistory("Jd"),
+						Card.fromHandHistory("9c"), Card.fromHandHistory("6h"), Card.fromHandHistory("9h")),
 				hand);
 
 		assertThat(builder.build(actions, hand, "My Session", TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
@@ -114,8 +138,8 @@ class HandResultBuilderTest {
 		HandResult expected = HandResult.of("259827317520", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771774682),
 				fromHandHistory("3d 8c"), BB, PotType.LIMPED, ChipsUtils.of(1200.0), ChipsUtils.of(3508.0), false,
 				false, true, false, false, false, false, false, false, false, false, false, ChipsUtils.of(1275.0),
-				ChipsUtils.of(2550.0), ChipsUtils.of(1275.0), ChipsUtils.of(1.06), ChipsUtils.of(2550.0),
-				THREE_OF_A_KIND,
+				ChipsUtils.of(2550.0), ChipsUtils.of(1275.0), ChipsUtils.of(1.06), null, ChipsUtils.of(1275.0),
+				ChipsUtils.of(1.06), ChipsUtils.of(2550.0), THREE_OF_A_KIND,
 				Board.of(Card.fromHandHistory("8d"), Card.fromHandHistory("Qd"), Card.fromHandHistory("8h")), hand);
 
 		assertThat(builder.build(actions, hand, "My Session", TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
@@ -206,7 +230,8 @@ class HandResultBuilderTest {
 		HandResult expected = HandResult.of("259859276702", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771975039),
 				fromHandHistory("Ad Ac"), UTG, PotType.FOUR_BET_PLUS, ChipsUtils.of(20.0), ChipsUtils.of(1497.0), true,
 				true, true, true, false, false, false, false, false, false, false, false, ChipsUtils.of(1494.0),
-				ChipsUtils.of(2263.0), ChipsUtils.of(769.0), ChipsUtils.of(38.45), ChipsUtils.of(4487.0), PAIR,
+				ChipsUtils.of(2263.0), ChipsUtils.of(769.0), ChipsUtils.of(38.45), null, ChipsUtils.of(769.0),
+				ChipsUtils.of(38.45), ChipsUtils.of(4487.0), PAIR,
 				Board.of(Card.fromHandHistory("Td"), Card.fromHandHistory("7d"), Card.fromHandHistory("9d"),
 						Card.fromHandHistory("2c"), Card.fromHandHistory("3h")),
 				hand);
@@ -222,7 +247,8 @@ class HandResultBuilderTest {
 		HandResult expected = HandResult.of("259859212603", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771974739),
 				fromHandHistory("Jc Qc"), SB, PotType.SINGLE_RAISED, ChipsUtils.of(50.0), ChipsUtils.of(950.0), true,
 				false, true, true, true, false, false, false, false, false, true, false, ChipsUtils.of(950.0),
-				ChipsUtils.of(2850.0), ChipsUtils.of(1900.0), ChipsUtils.of(38.0), ChipsUtils.of(3050.0), STRAIGHT,
+				ChipsUtils.of(2850.0), ChipsUtils.of(1900.0), ChipsUtils.of(38.0), null, ChipsUtils.of(1900.0),
+				ChipsUtils.of(38.0), ChipsUtils.of(3050.0), STRAIGHT,
 				Board.of(Card.fromHandHistory("3d"), Card.fromHandHistory("2c"), Card.fromHandHistory("As"),
 						Card.fromHandHistory("Kh"), Card.fromHandHistory("Th")),
 				hand);
