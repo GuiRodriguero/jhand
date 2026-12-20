@@ -1,6 +1,7 @@
 package com.gui.jhand.hand;
 
 import com.gui.jhand.TestBase;
+import com.gui.jhand.core.exception.ResourceNotFoundException;
 import com.gui.jhand.hand.web.HandResultFilter;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -11,8 +12,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
@@ -54,6 +57,42 @@ class HandResultQueryTest extends TestBase {
 
 		InOrder inOrder = inOrder(repository);
 		inOrder.verify(repository).findAllBySessionIdOrderByTimeAscHandIdAsc("My Session");
+		inOrder.verifyNoMoreInteractions();
+	}
+
+	@Test
+	void should_find_the_outcomes_of_the_hands_matching_the_criteria() {
+		List<HandOutcome> outcomes = List.of(valid(HandOutcome.class));
+		when(repository.findBy(any(Specification.class), any())).thenReturn(outcomes);
+
+		assertThat(query.findAllOutcomes(valid(HandResultCriteria.class))).isEqualTo(outcomes);
+
+		InOrder inOrder = inOrder(repository);
+		inOrder.verify(repository).findBy(any(Specification.class), any());
+		inOrder.verifyNoMoreInteractions();
+	}
+
+	@Test
+	void should_find_hand_by_id() {
+		HandResult hand = valid(HandResult.class);
+		when(repository.findById(hand.getHandId())).thenReturn(Optional.of(hand));
+
+		assertThat(query.findById(hand.getHandId())).isEqualTo(hand);
+
+		InOrder inOrder = inOrder(repository);
+		inOrder.verify(repository).findById(hand.getHandId());
+		inOrder.verifyNoMoreInteractions();
+	}
+
+	@Test
+	void should_throw_not_found_exception_when_hand_does_not_exist() {
+		when(repository.findById("Unknown")).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> query.findById("Unknown")).isInstanceOf(ResourceNotFoundException.class)
+			.hasMessage("Hand Unknown not found");
+
+		InOrder inOrder = inOrder(repository);
+		inOrder.verify(repository).findById("Unknown");
 		inOrder.verifyNoMoreInteractions();
 	}
 

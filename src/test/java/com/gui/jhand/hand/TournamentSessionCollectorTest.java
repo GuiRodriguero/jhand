@@ -17,7 +17,9 @@ import java.time.Instant;
 import java.util.List;
 
 import static com.gui.jhand.hand.HandResultTemplateLoader.handWithNetProfitAt;
-import static com.gui.jhand.hand.HandTemplateLoader.*;
+import static com.gui.jhand.hand.HandTemplateLoader.heroWinsTournament;
+import static com.gui.jhand.hand.HandTemplateLoader.heroWithShortBigBlind;
+import static com.gui.jhand.pokersession.TournamentResult.UNKNOWN_FINISH_POSITION;
 import static java.math.BigDecimal.ZERO;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,7 +46,7 @@ class TournamentSessionCollectorTest {
 		acceptHand(heroWinsTournament());
 
 		assertThat(collector.toResult())
-			.isEqualTo(new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true, true));
+			.isEqualTo(new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true));
 	}
 
 	@Test
@@ -54,18 +56,16 @@ class TournamentSessionCollectorTest {
 		acceptHand(heroWinsTournament());
 
 		assertThat(collector.toResult())
-			.isEqualTo(new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(3.70), 2, true, true));
+			.isEqualTo(new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(3.70), 2, true));
 	}
 
 	@Test
-	void should_not_be_finished_without_hero_finish_line() {
-		acceptHand(heroAtBtn());
+	void should_have_no_prize_and_unknown_position_without_hero_finish_line() {
+		acceptHand(heroWinsTournament()
+			.replace("GuiRodri2013 wins the tournament and receives $5.67 - congratulations!", ""));
 
-		TournamentResult result = collector.toResult();
-
-		assertThat(result.finished()).isFalse();
-		assertThat(result.finishPosition()).isNull();
-		assertThat(result.netProfit()).isEqualTo(ZERO);
+		assertThat(collector.toResult())
+			.isEqualTo(new TournamentResult(ChipsUtils.of(0.50), ZERO, UNKNOWN_FINISH_POSITION, true));
 	}
 
 	@Test
@@ -75,7 +75,7 @@ class TournamentSessionCollectorTest {
 		acceptHand(heroWinsTournament());
 
 		assertThat(collector.toResult())
-			.isEqualTo(new TournamentResult(ChipsUtils.of(1.0), ChipsUtils.of(5.67), 1, true, true));
+			.isEqualTo(new TournamentResult(ChipsUtils.of(1.0), ChipsUtils.of(5.67), 1, true));
 	}
 
 	@Test
@@ -83,7 +83,7 @@ class TournamentSessionCollectorTest {
 		acceptHand(heroWithShortBigBlind());
 		acceptHand("GuiRodri2013 wins the tournament - congratulations!");
 
-		assertThat(collector.toResult()).isEqualTo(new TournamentResult(ZERO, ChipsUtils.of(0.0), 1, false, true));
+		assertThat(collector.toResult()).isEqualTo(new TournamentResult(ZERO, ChipsUtils.of(0.0), 1, false));
 	}
 
 	@Test
@@ -93,14 +93,14 @@ class TournamentSessionCollectorTest {
 			.replace("$3.70", "114750.00"));
 
 		assertThat(collector.toResult())
-			.isEqualTo(new TournamentResult(ChipsUtils.of(25000.0), ChipsUtils.of(153000.0), 1, false, true));
+			.isEqualTo(new TournamentResult(ChipsUtils.of(25000.0), ChipsUtils.of(153000.0), 1, false));
 	}
 
 	@Test
 	void should_be_real_money_when_only_the_prize_is_in_dollars() {
 		acceptHand("GuiRodri2013 finished the tournament in 3rd place and received $1.00.");
 
-		assertThat(collector.toResult()).isEqualTo(new TournamentResult(ZERO, ChipsUtils.of(1.0), 3, true, true));
+		assertThat(collector.toResult()).isEqualTo(new TournamentResult(ZERO, ChipsUtils.of(1.0), 3, true));
 	}
 
 	@ParameterizedTest
@@ -114,19 +114,18 @@ class TournamentSessionCollectorTest {
 			boolean realMoney) throws IOException {
 		String content = Files.readString(Path.of("src/test/resources/GuiRodri2013", fileName));
 
-		for (String rawHand : content.split("(\\r?\\n){2,}")) {
-			acceptHand(rawHand);
-		}
+		HandImportService.splitHands(content).forEach(this::acceptHand);
 
 		assertThat(collector.toResult())
-			.isEqualTo(new TournamentResult(ChipsUtils.of(buyIn), ChipsUtils.of(prize), position, realMoney, true));
+			.isEqualTo(new TournamentResult(ChipsUtils.of(buyIn), ChipsUtils.of(prize), position, realMoney));
 	}
 
 	@Test
 	void should_resolve_finish_without_position() {
 		acceptHand("GuiRodri2013 finished the tournament");
 
-		assertThat(collector.toResult()).isEqualTo(new TournamentResult(ZERO, ChipsUtils.of(0.0), null, false, true));
+		assertThat(collector.toResult())
+			.isEqualTo(new TournamentResult(ZERO, ChipsUtils.of(0.0), UNKNOWN_FINISH_POSITION, false));
 	}
 
 	@Test
@@ -138,7 +137,7 @@ class TournamentSessionCollectorTest {
 		PokerSession session = collector.toSession("My Tournament", 1, startTime, endTime);
 
 		assertThat(session).isEqualTo(TournamentPokerSession.of("My Tournament", 1, startTime, endTime,
-				new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true, true)));
+				new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true)));
 		assertThat(session.getNetProfit()).isEqualTo(ChipsUtils.of(5.17));
 	}
 

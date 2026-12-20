@@ -33,6 +33,24 @@ public class HandStateTemplateLoader {
 			.create();
 	}
 
+	public static HandState validGuiInHand() {
+		return Instancio.of(HandState.class)
+			.set(field(HandState::getHeroName), "GuiRodri2013")
+			.set(field(HandState::isHeroFolded), false)
+			.set(field(HandState::isSawFlop), false)
+			.set(field(HandState::isWentToShowdown), false)
+			.create();
+	}
+
+	public static HandState validGuiFolded() {
+		return Instancio.of(HandState.class)
+			.set(field(HandState::getHeroName), "GuiRodri2013")
+			.set(field(HandState::isHeroFolded), true)
+			.set(field(HandState::isSawFlop), false)
+			.set(field(HandState::isWentToShowdown), false)
+			.create();
+	}
+
 	public static HandState validGuiFlop() {
 		return Instancio.of(HandState.class)
 			.set(field(HandState::getHeroName), "GuiRodri2013")

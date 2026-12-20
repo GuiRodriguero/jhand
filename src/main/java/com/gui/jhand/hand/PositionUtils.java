@@ -8,16 +8,15 @@ import static lombok.AccessLevel.PRIVATE;
 @NoArgsConstructor(access = PRIVATE)
 public class PositionUtils {
 
-	public static Position resolvePosition(HandState state) {
-		return getExplicitPosition(state.getHeroSummaryLine()).orElseGet(() -> {
-			int count = state.getActivePlayersCount();
-			int distanceFromBtn = (state.getHeroIndex() - state.getBtnIndex() + count) % count;
+	public static Position resolvePosition(String summaryLine, int playerIndex, int btnIndex, int playerCount) {
+		return getExplicitPosition(summaryLine).orElseGet(() -> {
+			int distanceFromBtn = (playerIndex - btnIndex + playerCount) % playerCount;
 
 			if (distanceFromBtn == 3) {
 				return UTG;
 			}
 
-			if (distanceFromBtn == count - 1) {
+			if (distanceFromBtn == playerCount - 1) {
 				return CO;
 			}
 

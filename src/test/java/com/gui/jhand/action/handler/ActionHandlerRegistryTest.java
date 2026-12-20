@@ -2,7 +2,6 @@ package com.gui.jhand.action.handler;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
 import org.mockito.Mockito;
 
 import java.util.List;
@@ -14,34 +13,30 @@ import static org.mockito.Mockito.when;
 
 class ActionHandlerRegistryTest {
 
-	@Mock
 	private ActionHandler handler;
+
+	private ActionHandler otherHandler;
 
 	private ActionHandlerRegistry registry;
 
 	@BeforeEach
 	void setUp() {
 		handler = Mockito.mock(ActionHandler.class);
+		otherHandler = Mockito.mock(ActionHandler.class);
 		when(handler.getSupportedTypes()).thenReturn(List.of(DEALT_TO_HERO));
+		when(otherHandler.getSupportedTypes()).thenReturn(List.of(DEALT_TO_HERO));
 
-		List<ActionHandler> handlers = List.of(handler);
-
-		registry = new ActionHandlerRegistry(handlers);
+		registry = new ActionHandlerRegistry(List.of(handler, otherHandler));
 	}
 
 	@Test
-	void should_instantiate() {
-		assertThat(registry.getHandler(DEALT_TO_HERO)).isEqualTo(handler);
+	void should_get_every_handler_of_a_type_in_registration_order() {
+		assertThat(registry.getHandlers(DEALT_TO_HERO)).containsExactly(handler, otherHandler);
 	}
 
 	@Test
-	void should_get_handler() {
-		assertThat(registry.getHandler(DEALT_TO_HERO)).isEqualTo(handler);
-	}
-
-	@Test
-	void should_get_handler_for_unknown_action() {
-		assertThat(registry.getHandler(ACTION_FOLD)).isNull();
+	void should_get_no_handler_for_unhandled_type() {
+		assertThat(registry.getHandlers(ACTION_FOLD)).isEmpty();
 	}
 
 }

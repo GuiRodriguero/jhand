@@ -34,7 +34,7 @@ public class TournamentPokerSession extends PokerSession {
 			TournamentResult result) {
 		super(sessionId, TOURNAMENT, handCount, startTime, endTime, result.netProfit());
 		this.buyIn = result.buyIn();
-		this.prize = result.finished() ? result.prize() : null;
+		this.prize = result.prize();
 		this.finishPosition = result.finishPosition();
 		this.realMoney = result.realMoney();
 	}
@@ -46,6 +46,19 @@ public class TournamentPokerSession extends PokerSession {
 
 	public TournamentOutcome getOutcome() {
 		return TournamentOutcome.of(prize, finishPosition);
+	}
+
+	@Override
+	protected PokerSession mergeWith(PokerSession previous) {
+		if (!(previous instanceof TournamentPokerSession previousTournament)) {
+			return this;
+		}
+		return of(getSessionId(), getHandCount(), getStartTime(), getEndTime(),
+				toResult().mergeWith(previousTournament.toResult()));
+	}
+
+	private TournamentResult toResult() {
+		return new TournamentResult(buyIn, prize, finishPosition, realMoney);
 	}
 
 }

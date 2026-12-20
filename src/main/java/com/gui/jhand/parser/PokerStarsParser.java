@@ -14,7 +14,7 @@ public class PokerStarsParser {
 		ParserContext context = new ParserContext();
 
 		for (String line : rawHand.split("\\r?\\n")) {
-			line = removeByteOrderMark(line);
+			line = line.strip();
 			for (ParsingRule rule : rules) {
 				List<Action> matchedActions = rule.tryMatch(line, context);
 				if (!matchedActions.isEmpty()) {
@@ -25,10 +25,6 @@ public class PokerStarsParser {
 		}
 
 		return actions;
-	}
-
-	private String removeByteOrderMark(String line) {
-		return line.replace("\uFEFF", "").trim();
 	}
 
 }

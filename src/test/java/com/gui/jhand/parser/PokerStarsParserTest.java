@@ -78,8 +78,18 @@ class PokerStarsParserTest {
 	void should_parse_table_info() {
 		String line = "Table '3976713284 1' 3-max Seat #3 is the button";
 
+		assertThat(parser.parse(line)).containsExactly(
+				Action.of(TABLE_INFO, context.getCurrentStreet(), null, "3976713284 1", ZERO, line),
+				Action.of(TABLE_SIZE, context.getCurrentStreet(), null, "3", ZERO, line),
+				Action.of(BUTTON_SEAT, context.getCurrentStreet(), null, "3", ZERO, line));
+	}
+
+	@Test
+	void should_parse_table_info_without_size_and_button() {
+		String line = "Table 'Ljuba IV'";
+
 		assertThat(parser.parse(line))
-			.containsExactly(Action.of(TABLE_INFO, context.getCurrentStreet(), null, "3976713284 1", ZERO, line));
+			.containsExactly(Action.of(TABLE_INFO, context.getCurrentStreet(), null, "Ljuba IV", ZERO, line));
 	}
 
 	@ParameterizedTest
@@ -277,6 +287,14 @@ class PokerStarsParserTest {
 	}
 
 	@Test
+	void should_parse_cards_mucked() {
+		String line = "GuiRodri2013: mucks hand ";
+
+		assertThat(parser.parse(line)).containsExactly(
+				Action.of(CARDS_MUCKED, context.getCurrentStreet(), "GuiRodri2013", "mucks hand", ZERO, line.trim()));
+	}
+
+	@Test
 	void should_parse_collected_pot() {
 		String line = "GuiRodri2013 collected 108 from pot";
 
@@ -321,6 +339,14 @@ class PokerStarsParserTest {
 
 		assertThat(parser.parse(line))
 			.containsExactly(Action.of(ACTION_FOLD, context.getCurrentStreet(), "GuiRodri2013", "folds", ZERO, line));
+	}
+
+	@Test
+	void should_parse_check() {
+		String line = "GuiRodri2013: checks ";
+
+		assertThat(parser.parse(line)).containsExactly(
+				Action.of(ACTION_CHECK, context.getCurrentStreet(), "GuiRodri2013", "checks", ZERO, line.trim()));
 	}
 
 	@Test

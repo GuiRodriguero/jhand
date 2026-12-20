@@ -589,4 +589,71 @@ public class HandTemplateLoader {
 				""";
 	}
 
+	public static String villainMucksAtShowdown() {
+		return """
+				PokerStars Hand #259859151431: Tournament #3978140632, 10625+10625+3750 Hold'em No Limit - Level XIII (175/350) - 2026/02/24 20:07:36 BRT [2026/02/24 18:07:36 ET]
+				Table '3978140632 1' 9-max Seat #9 is the button
+				Seat 2: GuiRodri2013 (1308 in chips)
+				Seat 9: villain8 (3192 in chips)
+				GuiRodri2013: posts the ante 35
+				villain8: posts the ante 35
+				villain8: posts small blind 175
+				GuiRodri2013: posts big blind 350
+				*** HOLE CARDS ***
+				Dealt to GuiRodri2013 [Js 6d]
+				villain8: calls 175
+				GuiRodri2013: checks
+				*** FLOP *** [6s Qc Ad]
+				GuiRodri2013: checks
+				villain8: checks
+				*** TURN *** [6s Qc Ad] [2c]
+				GuiRodri2013: checks
+				villain8: checks
+				*** RIVER *** [6s Qc Ad 2c] [As]
+				GuiRodri2013: checks
+				villain8: checks
+				*** SHOW DOWN ***
+				GuiRodri2013: shows [Js 6d] (two pair, Aces and Sixes)
+				villain8: mucks hand
+				GuiRodri2013 collected 770 from pot
+				*** SUMMARY ***
+				Total pot 770 | Rake 0
+				Board [6s Qc Ad 2c As]
+				Seat 2: GuiRodri2013 (big blind) showed [Js 6d] and won (770) with two pair, Aces and Sixes
+				Seat 9: villain8 (button) (small blind) mucked [7c Td]
+				""";
+	}
+
+	public static String cashWithPlayerSittingOut() {
+		return """
+				PokerStars Hand #259827121888:  Hold'em No Limit ($0.01/$0.02 USD) - 2026/02/22 12:20:07 BRT [2026/02/22 10:20:07 ET]
+				Table 'Ljuba IV' 6-max Seat #3 is the button
+				Seat 4: villain6 ($1.60 in chips) is sitting out
+				Seat 1: villain1 ($2.35 in chips)
+				Seat 2: villain2 ($2.47 in chips)
+				Seat 3: villain3 ($1.73 in chips)
+				Seat 5: GuiRodri2013 ($2.05 in chips)
+				Seat 6: villain5 ($2.14 in chips)
+				GuiRodri2013: posts small blind $0.01
+				villain5: posts big blind $0.02
+				*** HOLE CARDS ***
+				Dealt to GuiRodri2013 [5s 7c]
+				villain1: folds
+				villain2: folds
+				villain3: folds
+				GuiRodri2013: folds
+				Uncalled bet ($0.01) returned to villain5
+				villain5 collected $0.02 from pot
+				villain5: doesn't show hand
+				*** SUMMARY ***
+				Total pot $0.02 | Rake $0
+				Seat 4: villain6
+				Seat 1: villain1 folded before Flop (didn't bet)
+				Seat 2: villain2 folded before Flop (didn't bet)
+				Seat 3: villain3 (button) folded before Flop (didn't bet)
+				Seat 5: GuiRodri2013 (small blind) folded before Flop
+				Seat 6: villain5 (big blind) collected ($0.02)
+				""";
+	}
+
 }

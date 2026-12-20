@@ -13,6 +13,7 @@ import java.util.List;
 
 import static com.gui.jhand.action.ActionType.TOURNAMENT_BUY_IN;
 import static com.gui.jhand.action.ActionType.TOURNAMENT_FINISH;
+import static com.gui.jhand.pokersession.TournamentResult.UNKNOWN_FINISH_POSITION;
 import static java.math.BigDecimal.ZERO;
 import static lombok.AccessLevel.PRIVATE;
 
@@ -51,12 +52,12 @@ class TournamentSessionCollector implements SessionCollector {
 		BigDecimal resolvedBuyIn = buyIn != null ? buyIn : ZERO;
 
 		if (heroFinish == null) {
-			return new TournamentResult(resolvedBuyIn, ZERO, null, realMoney, false);
+			return new TournamentResult(resolvedBuyIn, ZERO, UNKNOWN_FINISH_POSITION, realMoney);
 		}
 
 		String position = heroFinish.getMainInformation();
 		return new TournamentResult(resolvedBuyIn, heroFinish.getAmount(),
-				position != null ? Integer.valueOf(position) : null, realMoney, true);
+				position != null ? Integer.parseInt(position) : UNKNOWN_FINISH_POSITION, realMoney);
 	}
 
 	static TournamentSessionCollector of(String heroName) {

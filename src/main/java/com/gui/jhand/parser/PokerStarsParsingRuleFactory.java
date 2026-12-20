@@ -43,8 +43,19 @@ class PokerStarsParsingRuleFactory {
 					return actions;
 				}));
 
-		rules.add(new ParsingRule(Pattern.compile("^Table '([^']+)'"), (m, ctx, line) -> List
-			.of(Action.of(TABLE_INFO, ctx.getCurrentStreet(), null, m.group(1), ZERO, line))));
+		rules.add(new ParsingRule(Pattern.compile("^Table '([^']+)'(?: (\\d+)-max)?(?: Seat #(\\d+) is the button)?"),
+				(m, ctx, line) -> {
+					List<Action> actions = new ArrayList<>();
+					actions.add(Action.of(TABLE_INFO, ctx.getCurrentStreet(), null, m.group(1), ZERO, line));
+
+					if (m.group(2) != null) {
+						actions.add(Action.of(TABLE_SIZE, ctx.getCurrentStreet(), null, m.group(2), ZERO, line));
+					}
+					if (m.group(3) != null) {
+						actions.add(Action.of(BUTTON_SEAT, ctx.getCurrentStreet(), null, m.group(3), ZERO, line));
+					}
+					return actions;
+				}));
 
 		rules.add(new ParsingRule(Pattern.compile("^Seat (\\d+): (.*?) \\(\\$?([\\d.]+) in chips.*?\\)"),
 				(m, ctx, line) -> List.of(Action.of(SEAT_INFO, ctx.getCurrentStreet(), m.group(2), m.group(1),
@@ -102,6 +113,9 @@ class PokerStarsParsingRuleFactory {
 				(m, ctx, line) -> List.of(Action.of(CARDS_SHOWN, ctx.getCurrentStreet(), m.group(1),
 						"shows [" + m.group(2) + "] " + m.group(3), ZERO, line))));
 
+		rules.add(new ParsingRule(Pattern.compile("^(.*?): mucks hand$"), (m, ctx, line) -> List
+			.of(Action.of(CARDS_MUCKED, ctx.getCurrentStreet(), m.group(1), "mucks hand", ZERO, line))));
+
 		rules.add(new ParsingRule(Pattern.compile("^(.*?) collected (\\$?)([\\d.]+) from (?:(.*) )?pot"),
 				(m, ctx, line) -> {
 					String potType = m.group(4) == null ? "" : m.group(4) + " ";
@@ -127,6 +141,9 @@ class PokerStarsParsingRuleFactory {
 
 		rules.add(new ParsingRule(Pattern.compile("^(.*?): folds"), (m, ctx, line) -> List
 			.of(Action.of(ACTION_FOLD, ctx.getCurrentStreet(), m.group(1), "folds", ZERO, line))));
+
+		rules.add(new ParsingRule(Pattern.compile("^(.*?): checks$"), (m, ctx, line) -> List
+			.of(Action.of(ACTION_CHECK, ctx.getCurrentStreet(), m.group(1), "checks", ZERO, line))));
 
 		rules.add(new ParsingRule(Pattern.compile("^Uncalled bet \\((\\$?)([\\d.]+)\\) returned to (.*)"),
 				(m, ctx, line) -> List.of(Action.of(UNCALLED_BET_RETURNED, ctx.getCurrentStreet(), m.group(3),

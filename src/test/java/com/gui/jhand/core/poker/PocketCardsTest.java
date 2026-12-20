@@ -55,6 +55,13 @@ class PocketCardsTest {
 	}
 
 	@Test
+	void should_sort_a_pair_by_suit_descending_whatever_the_history_order() {
+		PocketCards dealtDiamondFirst = fromHandHistory("Ad Ah");
+
+		assertThat(dealtDiamondFirst).isEqualTo(pocketPairHand).hasToString("Ah Ad");
+	}
+
+	@Test
 	void should_convert_to_string_suited() {
 		assertThat(suitedHand.toString()).isEqualTo("As 8s");
 	}

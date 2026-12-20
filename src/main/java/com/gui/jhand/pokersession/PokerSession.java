@@ -39,4 +39,6 @@ public abstract class PokerSession {
 	@Column(precision = 12, scale = 2)
 	private BigDecimal netProfit;
 
+	protected abstract PokerSession mergeWith(PokerSession previous);
+
 }

@@ -12,7 +12,8 @@ public class PokerSessionService {
 	private final PokerSessionRepository repository;
 
 	public PokerSession save(PokerSession session) {
-		return repository.save(session);
+		PokerSession merged = repository.findById(session.getSessionId()).map(session::mergeWith).orElse(session);
+		return repository.save(merged);
 	}
 
 }

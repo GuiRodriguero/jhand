@@ -13,7 +13,7 @@ import static org.springframework.util.StringUtils.hasText;
 
 class HandResultSpecification {
 
-	public static Specification<HandResult> withFilters(HandResultFilter filter) {
+	static Specification<HandResult> withFilters(HandResultFilter filter) {
 		return (root, query, cb) -> {
 			List<Predicate> predicates = new ArrayList<>();
 
@@ -36,6 +36,34 @@ class HandResultSpecification {
 
 			if (hasText(filter.handRank())) {
 				predicates.add(cb.equal(root.get("handRank"), HandRank.valueOf(filter.handRank())));
+			}
+
+			if (filter.position() != null) {
+				predicates.add(cb.equal(root.get("position"), filter.position()));
+			}
+
+			return cb.and(predicates.toArray(new Predicate[0]));
+		};
+	}
+
+	static Specification<HandResult> withCriteria(HandResultCriteria criteria) {
+		return (root, query, cb) -> {
+			List<Predicate> predicates = new ArrayList<>();
+
+			if (criteria.sessionType() != null) {
+				predicates.add(cb.equal(root.get("sessionType"), criteria.sessionType()));
+			}
+
+			if (criteria.from() != null) {
+				predicates.add(cb.greaterThanOrEqualTo(root.get("time"), criteria.from()));
+			}
+
+			if (criteria.to() != null) {
+				predicates.add(cb.lessThan(root.get("time"), criteria.to()));
+			}
+
+			if (criteria.position() != null) {
+				predicates.add(cb.equal(root.get("position"), criteria.position()));
 			}
 
 			return cb.and(predicates.toArray(new Predicate[0]));

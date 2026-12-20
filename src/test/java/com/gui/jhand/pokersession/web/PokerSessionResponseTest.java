@@ -28,6 +28,10 @@ class PokerSessionResponseTest {
 	@Test
 	void should_throw_for_unsupported_session_type() {
 		PokerSession entity = new PokerSession() {
+			@Override
+			protected PokerSession mergeWith(PokerSession previous) {
+				return this;
+			}
 		};
 
 		assertThatThrownBy(() -> PokerSessionResponse.of(entity)).isInstanceOf(IllegalStateException.class);
