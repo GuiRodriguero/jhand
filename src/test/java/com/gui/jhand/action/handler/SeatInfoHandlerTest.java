@@ -40,17 +40,17 @@ class SeatInfoHandlerTest {
 		state = HandStateTemplateLoader.validGui();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getStartingStack()).isEqualTo(action.getAmount());
+		assertThat(state.getHeroChips().getStartingStack()).isEqualTo(action.getAmount());
 	}
 
 	@Test
 	void should_not_handle_when_player_is_different() {
 		state = validHeroDifferentFromAction(action.getPlayerName());
 
-		BigDecimal startingStack = state.getStartingStack();
+		BigDecimal startingStack = state.getHeroChips().getStartingStack();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getStartingStack()).isEqualTo(startingStack);
+		assertThat(state.getHeroChips().getStartingStack()).isEqualTo(startingStack);
 	}
 
 }

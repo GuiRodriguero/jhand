@@ -9,20 +9,16 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.List;
+import java.util.Optional;
 
 import static com.gui.jhand.action.ActionStreet.PRE_FLOP;
 import static com.gui.jhand.action.ActionStreet.RIVER;
-import static com.gui.jhand.hand.PositionUtils.resolvePosition;
 import static java.math.BigDecimal.ZERO;
 import static java.math.RoundingMode.HALF_UP;
 
 @Data
 public class HandState {
-
-	private static final Pattern SHOWN_CARDS = Pattern.compile("(?:showed|mucked) \\[(.+?)]");
 
 	private final String heroName;
 
@@ -36,55 +32,13 @@ public class HandState {
 
 	private BigDecimal blindValue = ZERO;
 
-	private BigDecimal startingStack;
-
-	private boolean vpip;
-
-	private boolean pfr;
-
 	private boolean heroFolded;
 
 	private boolean sawFlop;
 
 	private boolean wentToShowdown;
 
-	private int preFlopRaiseCount;
-
-	private String preFlopOpener;
-
-	private boolean preFlopPotOpened;
-
-	private boolean openRaiseIntoUnopenedPot;
-
-	private int preFlopCallsSinceLastRaise;
-
-	private boolean heroFirstInPot;
-
-	private boolean heroOpenRaised;
-
-	private boolean threeBetOpportunity;
-
-	private boolean threeBet;
-
-	private boolean facedThreeBet;
-
-	private boolean foldedToThreeBet;
-
-	private boolean heroFacedLoneOpenRaise;
-
-	private boolean heroFoldedToLoneOpenRaise;
-
-	private BigDecimal totalInvested = ZERO;
-
-	private BigDecimal currentStreetInvestment = ZERO;
-
-	private BigDecimal totalCollected = ZERO;
-
 	private BigDecimal totalPot = ZERO;
-
-	private int btnIndex = -1;
-
-	private Map<String, String> summaryLines = new LinkedHashMap<>();
 
 	private ActionStreet currentStreet = PRE_FLOP;
 
@@ -92,34 +46,86 @@ public class HandState {
 
 	private Board board;
 
+	private final HeroChips heroChips = new HeroChips();
+
+	private final PreFlopContext preFlopContext = new PreFlopContext();
+
+	private final HeroPreFlopDecisions heroPreFlop = new HeroPreFlopDecisions();
+
+	private final SummarySeats summarySeats = new SummarySeats();
+
 	public HandState(String heroName, String sessionId) {
 		this.heroName = heroName;
 		this.sessionId = sessionId;
 	}
 
 	public void updateCurrentStreet(ActionStreet street) {
-		this.setCurrentStreet(street);
-		this.currentStreetInvestment = ZERO;
+		this.currentStreet = street;
+		this.heroChips.newStreet();
 	}
 
-	public void addTotalInvested(BigDecimal amount) {
-		this.totalInvested = this.totalInvested.add(amount);
+	public void setHeroStartingStack(BigDecimal stack) {
+		this.heroChips.startWith(stack);
 	}
 
-	public void addCurrentStreetInvestment(BigDecimal amount) {
-		this.currentStreetInvestment = this.currentStreetInvestment.add(amount);
+	public void heroPostsAnte(BigDecimal amount) {
+		this.heroChips.postDeadMoney(amount);
 	}
 
-	public void addTotalCollected(BigDecimal amount) {
-		this.totalCollected = this.totalCollected.add(amount);
+	public void heroPuts(BigDecimal amount) {
+		this.heroChips.put(amount);
 	}
 
-	public void subtractTotalInvested(BigDecimal amount) {
-		this.totalInvested = this.totalInvested.subtract(amount);
+	public void heroRaisesTo(BigDecimal amount) {
+		this.heroChips.raiseTo(amount);
+	}
+
+	public void heroTakesBackUncalledBet(BigDecimal amount) {
+		this.heroChips.takeBack(amount);
+	}
+
+	public void heroCollects(BigDecimal amount) {
+		this.heroChips.collect(amount);
+	}
+
+	public void recordPreFlopRaise(String playerName) {
+		this.preFlopContext.recordRaise(playerName);
+	}
+
+	public void recordPreFlopCall() {
+		this.preFlopContext.recordCall();
+	}
+
+	public void heroPutsVoluntarilyPreFlop() {
+		this.heroPreFlop.putVoluntarily();
+	}
+
+	public void heroRaisesPreFlop() {
+		this.heroPreFlop.raise();
+	}
+
+	public void heroActsFirstInPot(boolean raised) {
+		this.heroPreFlop.actFirstInPot(raised);
+	}
+
+	public void heroFacesOneRaise(boolean raised, boolean called) {
+		this.heroPreFlop.faceOneRaise(raised, called);
+	}
+
+	public void heroFacesLoneOpenRaise(boolean folded) {
+		this.heroPreFlop.faceLoneOpenRaise(folded);
+	}
+
+	public void heroFacesThreeBet(boolean folded) {
+		this.heroPreFlop.faceThreeBet(folded);
 	}
 
 	public void addSummaryLine(String playerName, String summaryLine) {
-		this.summaryLines.put(playerName, summaryLine);
+		this.summarySeats.add(playerName, summaryLine);
+	}
+
+	public boolean isPreFlopAggressor(String playerName) {
+		return playerName.equals(this.preFlopContext.getLastRaiser());
 	}
 
 	public boolean isHeroInHand() {
@@ -127,12 +133,7 @@ public class HandState {
 	}
 
 	public Optional<Position> positionOf(String playerName) {
-		List<String> players = new ArrayList<>(this.summaryLines.keySet());
-		int index = players.indexOf(playerName);
-		if (index < 0) {
-			return Optional.empty();
-		}
-		return Optional.of(resolvePosition(this.summaryLines.get(playerName), index, this.btnIndex, players.size()));
+		return this.summarySeats.positionOf(playerName);
 	}
 
 	public Position getHeroPosition() {
@@ -141,24 +142,24 @@ public class HandState {
 	}
 
 	public PotType getPotType() {
-		return PotType.of(this.preFlopRaiseCount, this.preFlopPotOpened);
+		return this.preFlopContext.potType();
 	}
 
 	public boolean isStealOpportunity() {
-		return this.heroFirstInPot && getHeroPosition().isStealPosition();
+		return this.heroPreFlop.isFirstInPot() && getHeroPosition().isStealPosition();
 	}
 
 	public boolean isStealAttempt() {
-		return isStealOpportunity() && this.heroOpenRaised;
+		return isStealOpportunity() && this.heroPreFlop.isOpenRaised();
 	}
 
 	public boolean isFacedSteal() {
-		return this.heroFacedLoneOpenRaise && getHeroPosition().isBlind()
-				&& positionOf(this.preFlopOpener).filter(Position::isStealPosition).isPresent();
+		return this.heroPreFlop.isFacedLoneOpenRaise() && getHeroPosition().isBlind()
+				&& positionOf(this.preFlopContext.getOpener()).filter(Position::isStealPosition).isPresent();
 	}
 
 	public boolean isFoldedToSteal() {
-		return isFacedSteal() && this.heroFoldedToLoneOpenRaise;
+		return isFacedSteal() && this.heroPreFlop.isFoldedToLoneOpenRaise();
 	}
 
 	public Optional<AllInShowdown> getAllInShowdown() {
@@ -166,13 +167,7 @@ public class HandState {
 			return Optional.empty();
 		}
 
-		List<PocketCards> opponentsCards = this.summaryLines.entrySet()
-			.stream()
-			.filter(seat -> !seat.getKey().equals(this.heroName))
-			.map(seat -> SHOWN_CARDS.matcher(seat.getValue()))
-			.filter(Matcher::find)
-			.map(matcher -> PocketCards.fromHandHistory(matcher.group(1)))
-			.toList();
+		List<PocketCards> opponentsCards = this.summarySeats.cardsShownByOpponentsOf(this.heroName);
 
 		if (opponentsCards.size() != 1) {
 			return Optional.empty();
@@ -181,7 +176,7 @@ public class HandState {
 	}
 
 	public BigDecimal getNetProfit() {
-		return this.totalCollected.subtract(this.totalInvested);
+		return this.heroChips.netProfit();
 	}
 
 	public BigDecimal getNetProfitInBb() {
@@ -192,7 +187,7 @@ public class HandState {
 		if (heroEquity == null) {
 			return getNetProfit();
 		}
-		return heroEquity.multiply(this.totalPot).subtract(this.totalInvested).setScale(2, HALF_UP);
+		return heroEquity.multiply(this.totalPot).subtract(this.heroChips.getInvested()).setScale(2, HALF_UP);
 	}
 
 	public BigDecimal inBb(BigDecimal amount) {

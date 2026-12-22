@@ -31,18 +31,18 @@ class ParsingRuleTest {
 	}
 
 	@Test
-	void should_try_match() {
+	void should_convert_line_to_actions() {
 		String line = "Board [Qs Jd 9c 6h 9h]";
 
 		Matcher matcher = pattern.matcher(line);
 		matcher.find();
 
-		assertThat(rule.tryMatch(line, context)).isEqualTo(mapper.map(matcher, context, line));
+		assertThat(rule.toActions(line, context)).isEqualTo(mapper.map(matcher, context, line));
 	}
 
 	@Test
 	void should_return_empty_if_did_not_match() {
-		assertThat(rule.tryMatch("GuiRodri2013: shows [2h Ac] (a pair of Nines)", context)).isEmpty();
+		assertThat(rule.toActions("GuiRodri2013: shows [2h Ac] (a pair of Nines)", context)).isEmpty();
 	}
 
 }

@@ -37,7 +37,7 @@ class PreFlopActionHandlerTest extends TestBase {
 
 		play("villain1", ACTION_RAISE);
 
-		assertThat(state.getPreFlopRaiseCount()).isZero();
+		assertThat(state.getPreFlopContext().getRaiseCount()).isZero();
 	}
 
 	@Test
@@ -45,10 +45,10 @@ class PreFlopActionHandlerTest extends TestBase {
 		play("villain1", ACTION_FOLD);
 		play(HERO, ACTION_RAISE);
 
-		assertThat(state.isHeroFirstInPot()).isTrue();
-		assertThat(state.isHeroOpenRaised()).isTrue();
-		assertThat(state.getPreFlopOpener()).isEqualTo(HERO);
-		assertThat(state.isThreeBetOpportunity()).isFalse();
+		assertThat(state.getHeroPreFlop().isFirstInPot()).isTrue();
+		assertThat(state.getHeroPreFlop().isOpenRaised()).isTrue();
+		assertThat(state.getPreFlopContext().getOpener()).isEqualTo(HERO);
+		assertThat(state.getHeroPreFlop().isThreeBetOpportunity()).isFalse();
 	}
 
 	@Test
@@ -56,8 +56,8 @@ class PreFlopActionHandlerTest extends TestBase {
 		play("villain1", ACTION_CALL);
 		play(HERO, ACTION_RAISE);
 
-		assertThat(state.isHeroFirstInPot()).isFalse();
-		assertThat(state.isHeroOpenRaised()).isFalse();
+		assertThat(state.getHeroPreFlop().isFirstInPot()).isFalse();
+		assertThat(state.getHeroPreFlop().isOpenRaised()).isFalse();
 	}
 
 	@Test
@@ -65,11 +65,11 @@ class PreFlopActionHandlerTest extends TestBase {
 		play("villain1", ACTION_RAISE);
 		play(HERO, ACTION_RAISE);
 
-		assertThat(state.isThreeBetOpportunity()).isTrue();
-		assertThat(state.isThreeBet()).isTrue();
-		assertThat(state.isHeroFacedLoneOpenRaise()).isTrue();
-		assertThat(state.isHeroFoldedToLoneOpenRaise()).isFalse();
-		assertThat(state.getPreFlopRaiseCount()).isEqualTo(2);
+		assertThat(state.getHeroPreFlop().isThreeBetOpportunity()).isTrue();
+		assertThat(state.getHeroPreFlop().isThreeBet()).isTrue();
+		assertThat(state.getHeroPreFlop().isFacedLoneOpenRaise()).isTrue();
+		assertThat(state.getHeroPreFlop().isFoldedToLoneOpenRaise()).isFalse();
+		assertThat(state.getPreFlopContext().getRaiseCount()).isEqualTo(2);
 	}
 
 	@Test
@@ -77,10 +77,20 @@ class PreFlopActionHandlerTest extends TestBase {
 		play("villain1", ACTION_RAISE);
 		play(HERO, ACTION_FOLD);
 
-		assertThat(state.isThreeBetOpportunity()).isTrue();
-		assertThat(state.isThreeBet()).isFalse();
-		assertThat(state.isHeroFacedLoneOpenRaise()).isTrue();
-		assertThat(state.isHeroFoldedToLoneOpenRaise()).isTrue();
+		assertThat(state.getHeroPreFlop().isThreeBetOpportunity()).isTrue();
+		assertThat(state.getHeroPreFlop().isThreeBet()).isFalse();
+		assertThat(state.getHeroPreFlop().isFacedLoneOpenRaise()).isTrue();
+		assertThat(state.getHeroPreFlop().isFoldedToLoneOpenRaise()).isTrue();
+	}
+
+	@Test
+	void should_record_a_flat_call_of_one_raise() {
+		play("villain1", ACTION_RAISE);
+		play(HERO, ACTION_CALL);
+
+		assertThat(state.getHeroPreFlop().isThreeBetOpportunity()).isTrue();
+		assertThat(state.getHeroPreFlop().isFlatCall()).isTrue();
+		assertThat(state.getHeroPreFlop().isThreeBet()).isFalse();
 	}
 
 	@Test
@@ -89,8 +99,8 @@ class PreFlopActionHandlerTest extends TestBase {
 		play("villain2", ACTION_CALL);
 		play(HERO, ACTION_FOLD);
 
-		assertThat(state.isThreeBetOpportunity()).isTrue();
-		assertThat(state.isHeroFacedLoneOpenRaise()).isFalse();
+		assertThat(state.getHeroPreFlop().isThreeBetOpportunity()).isTrue();
+		assertThat(state.getHeroPreFlop().isFacedLoneOpenRaise()).isFalse();
 	}
 
 	@Test
@@ -99,8 +109,8 @@ class PreFlopActionHandlerTest extends TestBase {
 		play("villain2", ACTION_RAISE);
 		play(HERO, ACTION_FOLD);
 
-		assertThat(state.isThreeBetOpportunity()).isTrue();
-		assertThat(state.isHeroFacedLoneOpenRaise()).isFalse();
+		assertThat(state.getHeroPreFlop().isThreeBetOpportunity()).isTrue();
+		assertThat(state.getHeroPreFlop().isFacedLoneOpenRaise()).isFalse();
 	}
 
 	@Test
@@ -109,8 +119,8 @@ class PreFlopActionHandlerTest extends TestBase {
 		play("villain1", ACTION_RAISE);
 		play(HERO, ACTION_FOLD);
 
-		assertThat(state.isFacedThreeBet()).isTrue();
-		assertThat(state.isFoldedToThreeBet()).isTrue();
+		assertThat(state.getHeroPreFlop().isFacedThreeBet()).isTrue();
+		assertThat(state.getHeroPreFlop().isFoldedToThreeBet()).isTrue();
 	}
 
 	@Test
@@ -119,8 +129,8 @@ class PreFlopActionHandlerTest extends TestBase {
 		play("villain1", ACTION_RAISE);
 		play(HERO, ACTION_CALL);
 
-		assertThat(state.isFacedThreeBet()).isTrue();
-		assertThat(state.isFoldedToThreeBet()).isFalse();
+		assertThat(state.getHeroPreFlop().isFacedThreeBet()).isTrue();
+		assertThat(state.getHeroPreFlop().isFoldedToThreeBet()).isFalse();
 	}
 
 	@Test
@@ -130,7 +140,7 @@ class PreFlopActionHandlerTest extends TestBase {
 		play("villain2", ACTION_RAISE);
 		play(HERO, ACTION_FOLD);
 
-		assertThat(state.isFacedThreeBet()).isFalse();
+		assertThat(state.getHeroPreFlop().isFacedThreeBet()).isFalse();
 	}
 
 	private void play(String playerName, ActionType type) {

@@ -39,16 +39,16 @@ class RaiseHandlerTest {
 		action = ActionTemplateLoader.validGuiRaise();
 		state = HandStateTemplateLoader.validGuiFlop();
 
-		boolean isPfrBeforeHandle = state.isPfr();
-		boolean isVpipBeforeHandle = state.isVpip();
-		BigDecimal totalInvestedBeforeHandle = state.getTotalInvested();
-		BigDecimal actualCost = action.getAmount().subtract(state.getCurrentStreetInvestment());
+		boolean isPfrBeforeHandle = state.getHeroPreFlop().isPfr();
+		boolean isVpipBeforeHandle = state.getHeroPreFlop().isVpip();
+		BigDecimal totalInvestedBeforeHandle = state.getHeroChips().getInvested();
+		BigDecimal actualCost = action.getAmount().subtract(state.getHeroChips().getStreetInvestment());
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTotalInvested()).isEqualTo(totalInvestedBeforeHandle.add(actualCost));
-		assertThat(state.getCurrentStreetInvestment()).isEqualTo(action.getAmount());
-		assertThat(state.isPfr()).isEqualTo(isPfrBeforeHandle);
-		assertThat(state.isVpip()).isEqualTo(isVpipBeforeHandle);
+		assertThat(state.getHeroChips().getInvested()).isEqualTo(totalInvestedBeforeHandle.add(actualCost));
+		assertThat(state.getHeroChips().getStreetInvestment()).isEqualTo(action.getAmount());
+		assertThat(state.getHeroPreFlop().isPfr()).isEqualTo(isPfrBeforeHandle);
+		assertThat(state.getHeroPreFlop().isVpip()).isEqualTo(isVpipBeforeHandle);
 	}
 
 	@Test
@@ -56,30 +56,30 @@ class RaiseHandlerTest {
 		action = ActionTemplateLoader.validGuiRaise();
 		state = HandStateTemplateLoader.validGuiPreFlop();
 
-		BigDecimal totalInvestedBeforeHandle = state.getTotalInvested();
-		BigDecimal actualCost = action.getAmount().subtract(state.getCurrentStreetInvestment());
+		BigDecimal totalInvestedBeforeHandle = state.getHeroChips().getInvested();
+		BigDecimal actualCost = action.getAmount().subtract(state.getHeroChips().getStreetInvestment());
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTotalInvested()).isEqualTo(totalInvestedBeforeHandle.add(actualCost));
-		assertThat(state.getCurrentStreetInvestment()).isEqualTo(action.getAmount());
-		assertThat(state.isPfr()).isTrue();
-		assertThat(state.isVpip()).isTrue();
+		assertThat(state.getHeroChips().getInvested()).isEqualTo(totalInvestedBeforeHandle.add(actualCost));
+		assertThat(state.getHeroChips().getStreetInvestment()).isEqualTo(action.getAmount());
+		assertThat(state.getHeroPreFlop().isPfr()).isTrue();
+		assertThat(state.getHeroPreFlop().isVpip()).isTrue();
 	}
 
 	@Test
 	void should_not_handle_when_player_is_different() {
 		state = HandStateTemplateLoader.validHeroDifferentFromAction(action.getPlayerName());
 
-		boolean isPfrBeforeHandle = state.isPfr();
-		boolean isVpipBeforeHandle = state.isVpip();
-		BigDecimal totalInvestedBeforeHandle = state.getTotalInvested();
-		BigDecimal currentStreetInvestedBeforeHandle = state.getCurrentStreetInvestment();
+		boolean isPfrBeforeHandle = state.getHeroPreFlop().isPfr();
+		boolean isVpipBeforeHandle = state.getHeroPreFlop().isVpip();
+		BigDecimal totalInvestedBeforeHandle = state.getHeroChips().getInvested();
+		BigDecimal currentStreetInvestedBeforeHandle = state.getHeroChips().getStreetInvestment();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTotalInvested()).isEqualTo(totalInvestedBeforeHandle);
-		assertThat(state.getCurrentStreetInvestment()).isEqualTo(currentStreetInvestedBeforeHandle);
-		assertThat(state.isPfr()).isEqualTo(isPfrBeforeHandle);
-		assertThat(state.isVpip()).isEqualTo(isVpipBeforeHandle);
+		assertThat(state.getHeroChips().getInvested()).isEqualTo(totalInvestedBeforeHandle);
+		assertThat(state.getHeroChips().getStreetInvestment()).isEqualTo(currentStreetInvestedBeforeHandle);
+		assertThat(state.getHeroPreFlop().isPfr()).isEqualTo(isPfrBeforeHandle);
+		assertThat(state.getHeroPreFlop().isVpip()).isEqualTo(isVpipBeforeHandle);
 	}
 
 }

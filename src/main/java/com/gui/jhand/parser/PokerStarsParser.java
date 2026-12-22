@@ -16,7 +16,7 @@ public class PokerStarsParser {
 		for (String line : rawHand.split("\\r?\\n")) {
 			line = line.strip();
 			for (ParsingRule rule : rules) {
-				List<Action> matchedActions = rule.tryMatch(line, context);
+				List<Action> matchedActions = rule.toActions(line, context);
 				if (!matchedActions.isEmpty()) {
 					actions.addAll(matchedActions);
 					break;

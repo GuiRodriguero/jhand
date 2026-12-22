@@ -39,20 +39,21 @@ class UncalledBetHandlerTest {
 		action = ActionTemplateLoader.validGui();
 		state = HandStateTemplateLoader.validGui();
 
-		BigDecimal totalInvestedBeforeHandle = state.getTotalInvested();
+		BigDecimal totalInvestedBeforeHandle = state.getHeroChips().getInvested();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTotalInvested()).isEqualTo(totalInvestedBeforeHandle.subtract(action.getAmount()));
+		assertThat(state.getHeroChips().getInvested())
+			.isEqualTo(totalInvestedBeforeHandle.subtract(action.getAmount()));
 	}
 
 	@Test
 	void should_not_handle_when_player_is_different() {
 		state = HandStateTemplateLoader.validHeroDifferentFromAction(action.getPlayerName());
 
-		BigDecimal totalInvestedBeforeHandle = state.getTotalCollected();
+		BigDecimal totalInvestedBeforeHandle = state.getHeroChips().getCollected();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTotalCollected()).isEqualTo(totalInvestedBeforeHandle);
+		assertThat(state.getHeroChips().getCollected()).isEqualTo(totalInvestedBeforeHandle);
 	}
 
 }

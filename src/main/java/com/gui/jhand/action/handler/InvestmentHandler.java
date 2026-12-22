@@ -21,11 +21,10 @@ public class InvestmentHandler implements ActionHandler {
 	@Override
 	public void handle(Action action, HandState state) {
 		if (state.getHeroName().equals(action.getPlayerName())) {
-			state.addTotalInvested(action.getAmount());
-			state.addCurrentStreetInvestment(action.getAmount());
+			state.heroPuts(action.getAmount());
 
 			if (state.getCurrentStreet() == PRE_FLOP && action.getType() == ACTION_CALL) {
-				state.setVpip(true);
+				state.heroPutsVoluntarilyPreFlop();
 			}
 		}
 	}

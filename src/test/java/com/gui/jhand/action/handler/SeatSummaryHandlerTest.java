@@ -34,16 +34,16 @@ class SeatSummaryHandlerTest {
 
 		handler.handle(action, state);
 
-		assertThat(state.getSummaryLines()).containsExactly(entry("villain1", "villain1 folded before flop"),
+		assertThat(state.getSummarySeats().getLines()).containsExactly(entry("villain1", "villain1 folded before flop"),
 				entry("GuiRodri2013", "guirodri2013 (big blind) folded on the flop"));
-		assertThat(state.getBtnIndex()).isEqualTo(-1);
+		assertThat(state.getSummarySeats().getBtnIndex()).isEqualTo(-1);
 	}
 
 	@Test
 	void should_record_the_button_index() {
 		handler.handle(ActionTemplateLoader.validGuiSeatResultAtBtn(), state);
 
-		assertThat(state.getBtnIndex()).isEqualTo(1);
+		assertThat(state.getSummarySeats().getBtnIndex()).isEqualTo(1);
 	}
 
 }
