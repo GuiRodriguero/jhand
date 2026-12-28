@@ -8,10 +8,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Hand-derived statistics of a session. Lives in {@code hand} (not {@code pokersession})
- * because it reads hands, and {@code pokersession} must not know {@code hand}.
- */
 @RestController
 @AllArgsConstructor
 @RequestMapping("/v1/sessions")
