@@ -9,6 +9,7 @@ import com.gui.jhand.user.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -31,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PokerSessionRestService.class)
+@AutoConfigureMockMvc(addFilters = false)
 class PokerSessionRestServiceTest {
 
 	private static final UUID SESSION_ID = UUID.fromString("00000000-0000-0000-0000-00000000000a");
