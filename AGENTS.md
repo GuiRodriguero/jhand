@@ -35,7 +35,7 @@ CSRF is on (`csrf.spa()`): every POST, login and register included, needs the
 `X-XSRF-TOKEN` header with the value of the `XSRF-TOKEN` cookie, which any GET issues. Without it the `CsrfFilter` answers 403; on a real server an
 anonymous client gets 401 instead, because the error dispatch to `/error` also requires login (MockMvc does not
 dispatch errors, so the tests see 403). Logout clears that cookie, so a GET must come before the next login. The **hero** (the tracked
-player) is **read from each file** (`HandImportService.heroOf`): the only player with a `Dealt to <nick> [cards]` line
+player) is **read from each file** (`HandHistoryAnalyzer.heroOf`): the only player with a `Dealt to <nick> [cards]` line
 (`DEALT_TO_HERO`; the first one of the file gives the nick). No such line → `BusinessException` (422). A user may play on several
 sites, with **one nickname per site**: each `(site, heroName)` is a **player account** (`GET /v1/player-accounts`, computed
 from the sessions, no table of its own). A file of another nickname on a site where the user already has an account →
@@ -279,7 +279,7 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   when the hero folded (it then means "what the hero would have made").
 - **board** — community cards (may be `null` if the hand ended pre-flop).
 - **rawHand** — the original PokerStars text of the hand (`text` column), as produced by
-  `HandImportService.splitHands`: the **only** place that cleans the file — it removes the file's byte order mark
+  `HandHistoryAnalyzer.splitHands`: the **only** place that cleans the file — it removes the file's byte order mark
   `U+FEFF` once (`trim()` does not), splits the hands on blank lines and trims each one. The same string is parsed
   and stored. The parser knows nothing about the BOM; it only `strip()`s each line (PokerStars lines end with a
   space, e.g. `checks `). It is the source the hand replay re-parses on read; it is not exposed in the hand list
@@ -348,7 +348,10 @@ com.gui.jhand
 │   ├── AllInShowdown           # record: hero cards, villain cards, board when the money went in
 │   ├── SessionCollector        # folds a file's hands into its PokerSession; one impl per SessionType:
 │   │                           #   CashSessionCollector, TournamentSessionCollector
-│   ├── HandImportService       # import use case (write side)
+│   ├── HandImportService       # import use case (write side): analyzes the file, then saves the result
+│   ├── HandHistoryAnalyzer     # file text -> AnalyzedSession (split, parse, hero, build); no transaction, no database
+│   ├── AnalyzedSession         # record: session identity, collector, built hands
+│   ├── AnalyzedSessionService  # saves an AnalyzedSession in one transaction
 │   ├── HandResultQuery         # read use case (Page<HandResult>; findAllBySessionId, ordered by time;
 │   │                           #   findByHandId → ResourceNotFoundException)
 │   ├── HandResultFilter        # query criteria record (bound from request params)
