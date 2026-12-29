@@ -11,13 +11,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+import java.io.IOException;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
@@ -55,13 +58,23 @@ public abstract class IntegrationTestBase {
 	}
 
 	protected void importFile(MockHttpSession session, String fileName) throws Exception {
-		byte[] content = new ClassPathResource("GuiRodri2013/" + fileName).getContentAsByteArray();
-		mockMvc
-			.perform(multipart("/v1/hands/import/batch")
-				.file(new MockMultipartFile("files", fileName, "text/plain", content))
-				.session(session)
-				.with(csrf()))
-			.andExpect(status().isNoContent());
+		importFiles(session, file(fileName, sample(fileName))).andExpect(status().isNoContent());
+	}
+
+	protected ResultActions importFiles(MockHttpSession session, MockMultipartFile... files) throws Exception {
+		MockMultipartHttpServletRequestBuilder request = multipart("/v1/hands/import/batch");
+		for (MockMultipartFile file : files) {
+			request.file(file);
+		}
+		return mockMvc.perform(request.session(session).with(csrf()));
+	}
+
+	protected static String sample(String fileName) throws IOException {
+		return new ClassPathResource("GuiRodri2013/" + fileName).getContentAsString(UTF_8);
+	}
+
+	protected static MockMultipartFile file(String fileName, String content) {
+		return new MockMultipartFile("files", fileName, "text/plain", content.getBytes(UTF_8));
 	}
 
 	protected <T> T read(MockHttpSession session, String url, String jsonPath) throws Exception {

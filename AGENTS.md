@@ -32,8 +32,9 @@ and a server-side session (`core.configuration.SecurityConfiguration`): every ro
 `POST /v1/auth/register`; `POST /v1/auth/login` (form fields `email`, `password`) answers 204 + the `JSESSIONID` cookie, or
 401; `POST /v1/auth/logout` → 204. No permission or bad CSRF token → 403. `user.CurrentUser` reads the logged user from the `SecurityContextHolder`; use it only in authenticated routes.
 CSRF is on (`csrf.spa()`): every POST, login and register included, needs the
-`X-XSRF-TOKEN` header with the value of the `XSRF-TOKEN` cookie, which any GET issues. Without it: 401 when nobody is logged
-in, 403 otherwise. Logout clears that cookie, so a GET must come before the next login. The **hero** (the tracked
+`X-XSRF-TOKEN` header with the value of the `XSRF-TOKEN` cookie, which any GET issues. Without it the `CsrfFilter` answers 403; on a real server an
+anonymous client gets 401 instead, because the error dispatch to `/error` also requires login (MockMvc does not
+dispatch errors, so the tests see 403). Logout clears that cookie, so a GET must come before the next login. The **hero** (the tracked
 player) is **read from each file** (`HandImportService.heroOf`): the only player with a `Dealt to <nick> [cards]` line
 (`DEALT_TO_HERO`; the first one of the file gives the nick). No such line → `BusinessException` (422). A user may play on several
 sites, with **one nickname per site**: each `(site, heroName)` is a **player account** (`GET /v1/player-accounts`, computed
