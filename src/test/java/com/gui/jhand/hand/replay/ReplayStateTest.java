@@ -32,9 +32,13 @@ class ReplayStateTest extends TestBase {
 
 	private static final Action VILLAIN_SEAT = seat(2, "villain", "1000");
 
-	private static final Action HERO_SUMMARY = summary(1, "hero", "(big blind)", "folded before Flop");
+	private static final Action HERO_SUMMARY = info(SEAT_HAND_RESULT, "hero", "folded before Flop");
 
-	private static final Action VILLAIN_SUMMARY = summary(2, "villain", "(button) (small blind)", "collected (40)");
+	private static final Action HERO_POSITION = info(SUMMARY_POSITION, "hero", "BB");
+
+	private static final Action VILLAIN_SUMMARY = info(SEAT_HAND_RESULT, "villain", "collected (40)");
+
+	private static final Action VILLAIN_POSITION = info(SUMMARY_POSITION, "villain", "BTN");
 
 	private static final Action SMALL_BLIND = action(POST_SMALL_BLIND, PRE_FLOP, "villain", "10");
 
@@ -63,7 +67,7 @@ class ReplayStateTest extends TestBase {
 	void should_list_the_seats_in_order_with_the_hero_cards() {
 		HandReplay replay = replay(VILLAIN_SEAT, HERO_SEAT,
 				Action.of(DEALT_TO_HERO, PRE_FLOP, "hero", "Kc Kd", ZERO, "Dealt to hero [Kc Kd]"), HERO_SUMMARY,
-				VILLAIN_SUMMARY);
+				HERO_POSITION, VILLAIN_SUMMARY, VILLAIN_POSITION);
 
 		assertThat(replay.seats()).containsExactly(
 				new Seat(1, "hero", BB, chips("1000"), chips("50.00"), fromHandHistory("Kc Kd"), true, true),
@@ -72,7 +76,8 @@ class ReplayStateTest extends TestBase {
 
 	@Test
 	void should_keep_a_player_without_summary_line_seated_but_out_of_the_hand() {
-		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, seat(3, "sitter", "500"), HERO_SUMMARY, VILLAIN_SUMMARY);
+		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, seat(3, "sitter", "500"), HERO_SUMMARY, HERO_POSITION,
+				VILLAIN_SUMMARY, VILLAIN_POSITION);
 
 		assertThat(replay.seats())
 			.contains(new Seat(3, "sitter", null, chips("500"), chips("25.00"), null, false, false));
@@ -81,10 +86,10 @@ class ReplayStateTest extends TestBase {
 
 	@Test
 	void should_infer_the_position_of_a_player_without_blind_or_button_from_the_summary_order() {
-		HandReplay replay = replay(seat(1, "utg", "1000"), summary(1, "utg", "", "folded before Flop"),
-				summary(2, "btn", "(button)", "folded before Flop"),
-				summary(3, "sb", "(small blind)", "folded before Flop"),
-				summary(4, "bb", "(big blind)", "collected (30)"));
+		HandReplay replay = replay(seat(1, "utg", "1000"), info(SEAT_HAND_RESULT, "utg", "folded before Flop"),
+				info(SEAT_HAND_RESULT, "btn", "folded before Flop"), info(SUMMARY_POSITION, "btn", "BTN"),
+				info(SEAT_HAND_RESULT, "sb", "folded before Flop"), info(SUMMARY_POSITION, "sb", "SB"),
+				info(SEAT_HAND_RESULT, "bb", "collected (30)"), info(SUMMARY_POSITION, "bb", "BB"));
 
 		assertThat(replay.seats()).extracting(Seat::position).containsExactly(UTG);
 	}
@@ -92,7 +97,8 @@ class ReplayStateTest extends TestBase {
 	@Test
 	void should_add_blinds_and_calls_to_the_pot_and_take_them_from_the_stack() {
 		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, SMALL_BLIND, BIG_BLIND,
-				action(ACTION_CALL, PRE_FLOP, "villain", "10"), HERO_SUMMARY, VILLAIN_SUMMARY);
+				action(ACTION_CALL, PRE_FLOP, "villain", "10"), HERO_SUMMARY, HERO_POSITION, VILLAIN_SUMMARY,
+				VILLAIN_POSITION);
 
 		assertThat(replay.streets().getFirst().actions()).containsExactly(
 				step("villain", BTN, POST_SMALL_BLIND, "10", "0.50", "10", "990"),
@@ -104,7 +110,8 @@ class ReplayStateTest extends TestBase {
 	void should_charge_a_raise_only_over_the_street_investment_leaving_the_ante_out() {
 		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, action(POST_ANTE, PRE_FLOP, "villain", "5"),
 				action(POST_ANTE, PRE_FLOP, "hero", "5"), SMALL_BLIND, BIG_BLIND,
-				action(ACTION_RAISE, PRE_FLOP, "villain", "60"), HERO_SUMMARY, VILLAIN_SUMMARY);
+				action(ACTION_RAISE, PRE_FLOP, "villain", "60"), HERO_SUMMARY, HERO_POSITION, VILLAIN_SUMMARY,
+				VILLAIN_POSITION);
 
 		assertThat(replay.streets().getFirst().actions()).last()
 			.isEqualTo(step("villain", BTN, ACTION_RAISE, "60", "3.00", "90", "935"));
@@ -114,7 +121,7 @@ class ReplayStateTest extends TestBase {
 	void should_record_folds_and_checks_without_moving_chips() {
 		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, SMALL_BLIND, BIG_BLIND,
 				action(ACTION_CALL, PRE_FLOP, "villain", "10"), action(ACTION_CHECK, PRE_FLOP, "hero", null),
-				HERO_SUMMARY, VILLAIN_SUMMARY);
+				HERO_SUMMARY, HERO_POSITION, VILLAIN_SUMMARY, VILLAIN_POSITION);
 
 		assertThat(replay.streets().getFirst().actions()).last()
 			.isEqualTo(new Step("hero", BB, ACTION_CHECK, ZERO, chips("0.00"), false, chips("40"), chips("980")));
@@ -124,7 +131,8 @@ class ReplayStateTest extends TestBase {
 	void should_give_an_uncalled_bet_back_to_the_stack_and_take_it_from_the_pot() {
 		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, SMALL_BLIND, BIG_BLIND,
 				action(ACTION_RAISE, PRE_FLOP, "villain", "60"), action(ACTION_FOLD, PRE_FLOP, "hero", null),
-				action(UNCALLED_BET_RETURNED, PRE_FLOP, "villain", "40"), HERO_SUMMARY, VILLAIN_SUMMARY);
+				action(UNCALLED_BET_RETURNED, PRE_FLOP, "villain", "40"), HERO_SUMMARY, HERO_POSITION, VILLAIN_SUMMARY,
+				VILLAIN_POSITION);
 
 		assertThat(replay.streets().getFirst().actions()).last()
 			.isEqualTo(step("villain", BTN, UNCALLED_BET_RETURNED, "40", "2.00", "40", "980"));
@@ -135,7 +143,8 @@ class ReplayStateTest extends TestBase {
 		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, SMALL_BLIND, BIG_BLIND,
 				action(ACTION_CALL, PRE_FLOP, "villain", "10"), info(FLOP_CARDS, FLOP, "Ks 7d 2c"),
 				info(TURN_CARDS, TURN, "5h"), action(ACTION_BET, TURN, "hero", "20"),
-				action(ACTION_RAISE, TURN, "villain", "60"), HERO_SUMMARY, VILLAIN_SUMMARY);
+				action(ACTION_RAISE, TURN, "villain", "60"), HERO_SUMMARY, HERO_POSITION, VILLAIN_SUMMARY,
+				VILLAIN_POSITION);
 
 		assertThat(replay.streets()).extracting(Street::street).containsExactly(PRE_FLOP, FLOP, TURN);
 		assertThat(replay.streets().get(1)).isEqualTo(
@@ -148,10 +157,10 @@ class ReplayStateTest extends TestBase {
 
 	@Test
 	void should_flag_an_all_in_action() {
-		HandReplay replay = replay(
-				HERO_SEAT, VILLAIN_SEAT, SMALL_BLIND, BIG_BLIND, Action.of(ACTION_RAISE, PRE_FLOP, "villain",
-						"raises 980 to 1000", chips("1000"), "villain: raises 980 to 1000 and is all-in"),
-				HERO_SUMMARY, VILLAIN_SUMMARY);
+		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, SMALL_BLIND, BIG_BLIND,
+				Action.of(ACTION_RAISE, PRE_FLOP, "villain", "raises 980 to 1000", chips("1000"),
+						"villain: raises 980 to 1000 and is all-in"),
+				HERO_SUMMARY, HERO_POSITION, VILLAIN_SUMMARY, VILLAIN_POSITION);
 
 		assertThat(replay.streets().getFirst().actions()).last().extracting(Step::allIn).isEqualTo(true);
 	}
@@ -160,7 +169,7 @@ class ReplayStateTest extends TestBase {
 	void should_compute_each_result_from_the_final_stack_and_the_collected_pots() {
 		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, SMALL_BLIND, BIG_BLIND,
 				action(ACTION_CALL, PRE_FLOP, "villain", "10"), action(COLLECTED_POT, SHOWDOWN, "villain", "40"),
-				HERO_SUMMARY, VILLAIN_SUMMARY);
+				HERO_SUMMARY, HERO_POSITION, VILLAIN_SUMMARY, VILLAIN_POSITION);
 
 		assertThat(replay.results()).containsExactly(
 				new Result("hero", BB, chips("0"), chips("-20"), chips("-1.00"), null),
@@ -169,9 +178,8 @@ class ReplayStateTest extends TestBase {
 
 	@Test
 	void should_read_the_mucked_cards_of_a_villain_from_the_summary() {
-		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT,
-				summary(1, "hero", "(big blind)", "showed [Kc Kd] and won (40)"),
-				summary(2, "villain", "(button) (small blind)", "mucked [7c Td]"));
+		HandReplay replay = replay(HERO_SEAT, VILLAIN_SEAT, HERO_SUMMARY, HERO_POSITION, VILLAIN_SUMMARY,
+				VILLAIN_POSITION, info(SUMMARY_CARDS, "villain", "7c Td"));
 
 		assertThat(replay.results()).last().extracting(Result::cards).isEqualTo(fromHandHistory("7c Td"));
 	}
@@ -179,12 +187,13 @@ class ReplayStateTest extends TestBase {
 	@Test
 	void should_ignore_the_actions_that_do_not_change_the_replay() {
 		HandReplay actionsReplay = replay(HERO_SEAT, VILLAIN_SEAT, SMALL_BLIND, BIG_BLIND,
-				action(ACTION_CALL, PRE_FLOP, "villain", "10"), HERO_SUMMARY, VILLAIN_SUMMARY);
+				action(ACTION_CALL, PRE_FLOP, "villain", "10"), HERO_SUMMARY, HERO_POSITION, VILLAIN_SUMMARY,
+				VILLAIN_POSITION);
 		HandReplay ignoredActionsReplay = replay(info(HEADER, PRE_FLOP, "259859224424"), HERO_SEAT, VILLAIN_SEAT,
 				SMALL_BLIND, BIG_BLIND, action(ACTION_CALL, PRE_FLOP, "villain", "10"),
 				action(CARDS_SHOWN, SHOWDOWN, "villain", null), action(CARDS_MUCKED, SHOWDOWN, "hero", null),
-				action(TOTAL_POT, SUMMARY, null, "40"), info(BOARD, SUMMARY, "Ks 7d 2c"), HERO_SUMMARY,
-				VILLAIN_SUMMARY);
+				action(TOTAL_POT, SUMMARY, null, "40"), info(BOARD, SUMMARY, "Ks 7d 2c"), HERO_SUMMARY, HERO_POSITION,
+				VILLAIN_SUMMARY, VILLAIN_POSITION);
 
 		assertThat(ignoredActionsReplay).isEqualTo(actionsReplay);
 	}
@@ -201,9 +210,8 @@ class ReplayStateTest extends TestBase {
 				"Seat %d: %s (%s in chips)".formatted(seat, player, stack));
 	}
 
-	private static Action summary(int seat, String player, String position, String result) {
-		return Action.of(SEAT_HAND_RESULT, SUMMARY, player, result, ZERO,
-				"Seat %d: %s %s %s".formatted(seat, player, position, result));
+	private static Action info(ActionType type, String player, String mainInformation) {
+		return Action.of(type, SUMMARY, player, mainInformation, ZERO, "%s %s".formatted(player, mainInformation));
 	}
 
 	private static Action info(ActionType type, ActionStreet street, String mainInformation) {

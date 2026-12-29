@@ -30,7 +30,7 @@ class PokerStarsParserTest {
 
 		assertThat(parser.parse(line)).containsExactly(
 				Action.of(HEADER, context.getCurrentStreet(), null, "259795694323", ZERO, line),
-				Action.of(TIME, context.getCurrentStreet(), null, "2026/02/19 19:29:23", ZERO, line),
+				Action.of(TIME, context.getCurrentStreet(), null, "2026-02-20T00:29:23Z", ZERO, line),
 				Action.of(BIG_BLIND_LEVEL, context.getCurrentStreet(), null, "30", ChipsUtils.of(30.0), line), Action
 					.of(TOURNAMENT_BUY_IN, context.getCurrentStreet(), null, "$0.92+$0.08", ChipsUtils.of(1.0), line));
 	}
@@ -70,7 +70,7 @@ class PokerStarsParserTest {
 
 		assertThat(parser.parse(line)).containsExactly(
 				Action.of(HEADER, context.getCurrentStreet(), null, "259827049572", ZERO, line),
-				Action.of(TIME, context.getCurrentStreet(), null, "2026/02/22 10:13:29", ZERO, line),
+				Action.of(TIME, context.getCurrentStreet(), null, "2026-02-22T15:13:29Z", ZERO, line),
 				Action.of(BIG_BLIND_LEVEL, context.getCurrentStreet(), null, "0.02", ChipsUtils.of(0.02), line));
 	}
 
@@ -274,8 +274,11 @@ class PokerStarsParserTest {
 		assertThat(parser.parse(String.join("\n", summary, shown, mucked))).containsExactly(
 				Action.of(SUMMARY_HEADER, SUMMARY, null, null, ZERO, summary),
 				Action.of(SEAT_HAND_RESULT, SUMMARY, "GuiRodri2013", "showed [6s 4h] and won", ZERO, shown),
+				Action.of(SUMMARY_POSITION, SUMMARY, "GuiRodri2013", "BB", ZERO, shown),
+				Action.of(SUMMARY_CARDS, SUMMARY, "GuiRodri2013", "6s 4h", ZERO, shown),
 				Action.of(HAND_RANK, SUMMARY, "GuiRodri2013", "pair of Sixes", ZERO, shown),
-				Action.of(SEAT_HAND_RESULT, SUMMARY, "Villain", "mucked [Qh 4d]", ZERO, mucked));
+				Action.of(SEAT_HAND_RESULT, SUMMARY, "Villain", "mucked [Qh 4d]", ZERO, mucked),
+				Action.of(SUMMARY_CARDS, SUMMARY, "Villain", "Qh 4d", ZERO, mucked));
 	}
 
 	@Test
@@ -420,7 +423,18 @@ class PokerStarsParserTest {
 		assertThat(parser.parse(line)).containsExactly(
 				Action.of(SEAT_HAND_RESULT, context.getCurrentStreet(), "GuiRodri2013", "showed [6s 4h] and won", ZERO,
 						line),
+				Action.of(SUMMARY_POSITION, context.getCurrentStreet(), "GuiRodri2013", "BB", ZERO, line),
+				Action.of(SUMMARY_CARDS, context.getCurrentStreet(), "GuiRodri2013", "6s 4h", ZERO, line),
 				Action.of(HAND_RANK, context.getCurrentStreet(), "GuiRodri2013", "pair of Sixes", ZERO, line));
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "(button), BTN", "(button) (small blind), BTN", "(small blind), SB", "(big blind), BB" })
+	void should_parse_the_position_of_a_summary_line(String text, String position) {
+		String line = "Seat 3: GuiRodri2013 %s folded before Flop".formatted(text);
+
+		assertThat(parser.parse(line))
+			.contains(Action.of(SUMMARY_POSITION, context.getCurrentStreet(), "GuiRodri2013", position, ZERO, line));
 	}
 
 }

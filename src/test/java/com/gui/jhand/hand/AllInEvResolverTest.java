@@ -30,8 +30,10 @@ class AllInEvResolverTest extends TestBase {
 		state = new HandState("hero");
 		state.setHeroCards(PocketCards.fromHandHistory("As Ad"));
 		state.setBoard(Board.fromString("2c 7d 9h Ks 3s"));
-		state.addSummaryLine("hero", "seat 1: hero showed [as ad] and won (100)");
-		state.addSummaryLine("villain", "seat 2: villain showed [kh kd] and lost");
+		state.addSummarySeat("hero");
+		state.setSummaryCards("hero", PocketCards.fromHandHistory("As Ad"));
+		state.addSummarySeat("villain");
+		state.setSummaryCards("villain", PocketCards.fromHandHistory("Kh Kd"));
 	}
 
 	@Test

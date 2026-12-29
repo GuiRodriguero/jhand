@@ -1,26 +1,23 @@
 package com.gui.jhand.action.handler;
 
-import com.gui.jhand.action.Action;
+import com.gui.jhand.TestBase;
 import com.gui.jhand.action.ActionTemplateLoader;
 import com.gui.jhand.hand.HandState;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static com.gui.jhand.action.ActionType.SEAT_HAND_RESULT;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.entry;
 
-class SeatSummaryHandlerTest {
+class SeatSummaryHandlerTest extends TestBase {
 
 	private SeatSummaryHandler handler;
 
 	private HandState state;
 
-	@BeforeEach
-	void setUp() {
+	@Override
+	public void init() {
 		handler = new SeatSummaryHandler();
 		state = new HandState("GuiRodri2013");
-		state.addSummaryLine("villain1", "villain1 folded before flop");
 	}
 
 	@Test
@@ -29,21 +26,10 @@ class SeatSummaryHandlerTest {
 	}
 
 	@Test
-	void should_record_the_summary_line_of_the_player() {
-		Action action = ActionTemplateLoader.validGuiSeatResultAtBB();
+	void should_seat_the_player_of_the_summary() {
+		handler.handle(ActionTemplateLoader.validGuiSeatResult(), state);
 
-		handler.handle(action, state);
-
-		assertThat(state.getSummarySeats().getLines()).containsExactly(entry("villain1", "villain1 folded before flop"),
-				entry("GuiRodri2013", "guirodri2013 (big blind) folded on the flop"));
-		assertThat(state.getSummarySeats().getBtnIndex()).isEqualTo(-1);
-	}
-
-	@Test
-	void should_record_the_button_index() {
-		handler.handle(ActionTemplateLoader.validGuiSeatResultAtBtn(), state);
-
-		assertThat(state.getSummarySeats().getBtnIndex()).isEqualTo(1);
+		assertThat(state.positionOf("GuiRodri2013")).isPresent();
 	}
 
 }

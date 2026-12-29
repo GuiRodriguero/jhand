@@ -35,7 +35,7 @@ CSRF is on (`csrf.spa()`): every POST, login and register included, needs the
 `X-XSRF-TOKEN` header with the value of the `XSRF-TOKEN` cookie, which any GET issues. Without it the `CsrfFilter` answers 403; on a real server an
 anonymous client gets 401 instead, because the error dispatch to `/error` also requires login (MockMvc does not
 dispatch errors, so the tests see 403). Logout clears that cookie, so a GET must come before the next login. The **hero** (the tracked
-player) is **read from each file** (`HandImportService.heroOf`): the only player with a `Dealt to <nick> [cards]` line
+player) is **read from each file** (`HandHistoryAnalyzer.heroOf`): the only player with a `Dealt to <nick> [cards]` line
 (`DEALT_TO_HERO`; the first one of the file gives the nick). No such line → `BusinessException` (422). A user may play on several
 sites, with **one nickname per site**: each `(site, heroName)` is a **player account** (`GET /v1/player-accounts`, computed
 from the sessions, no table of its own). A file of another nickname on a site where the user already has an account →
@@ -146,15 +146,14 @@ Agents must understand the poker vocabulary to reason about the code correctly.
 
 - **Hero** — the tracked player, read from the file's `Dealt to` lines (`heroName`). **All statistics are computed only
   for the hero**; every hero-specific `ActionHandler` filters actions with
-  `state.getHeroName().equals(action.getPlayerName())` (always in this order).
+  `state.isHero(action)`.
 - **Street** (`ActionStreet`) — the phases of a hand: `PRE_FLOP, FLOP, TURN, RIVER, SHOWDOWN, SUMMARY`.
 - **Position** (`Position` in `com.gui.jhand.hand`) — the hero's seat relative to the button:
-  `BTN, SB, BB, CO, MP, UTG`. Blinds/button positions are read explicitly from the summary line; other
+  `BTN, SB, BB, CO, MP, UTG`. Blinds/button positions are read by the parser from the summary line; other
   positions are inferred from the distance to the button. This inference is **only accurate for 6-max**.
-  `PositionUtils.resolvePosition(summaryLine, playerIndex, btnIndex, playerCount)` is pure (no `HandState`) and
-  works for any player: the indexes are the order of the summary seat lines. `SeatSummaryHandler` records every
-  player's summary line (`SummarySeats.lines`, in order; the `(button)` line sets `btnIndex`) and
-  `HandState.positionOf(player)` resolves any
+  Each summary line yields `SEAT_HAND_RESULT` (the player, in seat order), `SUMMARY_POSITION` (`BTN`/`SB`/`BB`, only
+  when the line says it) and `SUMMARY_CARDS` (only when the cards were shown or mucked). `SummarySeats` keeps them and
+  works for any player: the indexes are the order of the summary seats. `HandState.positionOf(player)` resolves any
   player's position with it (`getHeroPosition()` for the hero; no hero summary line → `BusinessException`).
 - **Table line** — `Table '3976713284 1' 3-max Seat #1 is the button` yields `TABLE_INFO` (table name),
   `TABLE_SIZE` (`3`) and `BUTTON_SEAT` (`1`), the numbers in `mainInformation`. The samples have 3/4/6/8/9-max
@@ -279,7 +278,7 @@ Agents must understand the poker vocabulary to reason about the code correctly.
   when the hero folded (it then means "what the hero would have made").
 - **board** — community cards (may be `null` if the hand ended pre-flop).
 - **rawHand** — the original PokerStars text of the hand (`text` column), as produced by
-  `HandImportService.splitHands`: the **only** place that cleans the file — it removes the file's byte order mark
+  `HandHistoryAnalyzer.splitHands`: the **only** place that cleans the file — it removes the file's byte order mark
   `U+FEFF` once (`trim()` does not), splits the hands on blank lines and trims each one. The same string is parsed
   and stored. The parser knows nothing about the BOM; it only `strip()`s each line (PokerStars lines end with a
   space, e.g. `checks `). It is the source the hand replay re-parses on read; it is not exposed in the hand list
@@ -339,7 +338,7 @@ com.gui.jhand
 │   ├── HeroChips               #   hero's starting stack, invested, street investment, collected
 │   ├── PreFlopContext          #   pre-flop action of every player (raises, opener, last raiser, limps, calls since last raise)
 │   ├── HeroPreFlopDecisions    #   hero's VPIP/PFR, 3-bet, flat call and steal facts
-│   ├── SummarySeats            #   summary lines, button index, positionOf, cards shown by opponents
+│   ├── SummarySeats            #   players of the summary in order, positionOf (explicit or inferred), cardsOf
 │   ├── StreetBetting           #   aggressions (bets + raises) and last aggressor of the current street
 │   ├── HeroPostFlopDecisions   #   hero's c-bet, fold to c-bet and river call facts
 │   ├── HandResultBuilder       # orchestrates handlers to build a HandResult
@@ -348,7 +347,10 @@ com.gui.jhand
 │   ├── AllInShowdown           # record: hero cards, villain cards, board when the money went in
 │   ├── SessionCollector        # folds a file's hands into its PokerSession; one impl per SessionType:
 │   │                           #   CashSessionCollector, TournamentSessionCollector
-│   ├── HandImportService       # import use case (write side)
+│   ├── HandImportService       # import use case (write side): analyzes the file, then saves the result
+│   ├── HandHistoryAnalyzer     # file text -> AnalyzedSession (split, parse, hero, build); no transaction, no database
+│   ├── AnalyzedSession         # record: session identity, collector, built hands
+│   ├── AnalyzedSessionService  # saves an AnalyzedSession in one transaction
 │   ├── HandResultQuery         # read use case (Page<HandResult>; findAllBySessionId, ordered by time;
 │   │                           #   findByHandId → ResourceNotFoundException)
 │   ├── HandResultFilter        # query criteria record (bound from request params)
@@ -360,7 +362,7 @@ com.gui.jhand
 │   ├── HandResultRepository    # Spring Data JPA repository
 │   ├── HandResultSpecification # dynamic query predicates
 │   ├── HeroDecisions           # read contract of the hero's decision flags (SessionHand, HandOutcome)
-│   ├── Position, PositionUtils, PotType
+│   ├── Position, PotType
 │   ├── BoardConverter, PocketCardsConverter  # JPA AttributeConverters
 │   ├── web                     # REST layer for this domain
 │   │   ├── HandImportRestService, HandResultRestService  # @RestController(s)
@@ -443,7 +445,7 @@ com.gui.jhand
   on `core`. `HandResultRepository` stays package-private in `hand`: a sub-package reaches the data through
   `HandResultQuery`, never by making the repository public.
 - **`hand.replay` depends on `hand` only through its public API** (`HandResultQuery`, `HandResult`, `Position`,
-  `PositionUtils`), on `parser`/`action` (it re-parses `rawHand`), and on `core`. It never touches handlers or
+  `SummarySeats`), on `parser`/`action` (it re-parses `rawHand`), and on `core`. It never touches handlers or
   `HandState`: `ReplayState` folds **all players'** actions with its own `switch` over the `ActionType`s it uses
   (the hero handlers only track the hero). A new event the replay must show goes into that `switch`.
 - **`pokersession` depends on nothing but `core`** (its `web` also on `user`). It must not know `hand`.
@@ -455,7 +457,7 @@ com.gui.jhand
 - Direction of flow: `web → service (Import/Query) → builder/handlers/parser → domain (core.poker)`.
 
 **Normalize at the boundary.** Inputs are normalized once, at the entry of the use case, and passed down
-already clean. Example: `HandImportService` derives the `SessionType` from the file name once, turns the file name
+already clean. Example: `HandHistoryAnalyzer` derives the `SessionType` from the file name once, turns the file name
 into an `externalId` with `PokerSessionUtils.normalizeExternalId(fileName, type)`, and passes them
 down (`SessionIdentity` to the `SessionCollector`, the type to `HandResultBuilder`); none of those re-normalize or re-derive.
 
@@ -476,8 +478,10 @@ The only place that branches on `SessionType` is the exhaustive `switch` in `Ses
 
 Write and read use cases are separated:
 
-- **Write side:** `HandImportRestService` → `HandImportService` (`@Transactional`) → `HandResultBuilder` (+ the
-  file's `SessionCollector`, fed every hand) → `PokerSessionService.save(...)` (the hands' FK needs the session first) →
+- **Write side:** `HandImportRestService` → `HandImportService` (**not** transactional) → `HandHistoryAnalyzer`
+  (`HandResultBuilder` + the file's `SessionCollector`, fed every hand; the CPU work, all-in Monte Carlo included, holds
+  no database connection) → `AnalyzedSessionService.save(...)` (`@Transactional`) →
+  `PokerSessionService.save(...)` (the hands' FK needs the session first) →
   `HandResultRepository.saveAll(...)` with `HandResult.storedIn(session, storedId)` (sets the owner, the session and the
   UUID the hand already had, if any) → `PokerSessionService.save(...)` again, with the count and times of **all** the
   stored hands. `PokerSessionService.save` first takes a Postgres advisory lock on `(userId, site)` until the
@@ -566,8 +570,8 @@ Naming conventions in this codebase differ slightly from the Spring defaults —
   (This project calls controllers "RestService"; do **not** rename to `*Controller`.) Controllers are thin:
   they only adapt HTTP ↔ use case and return `ResponseEntity` / `Page`.
 - **`*Service`** = an application use case / business service (`@Service`). Examples: `HandImportService`
-  (write), `PokerSessionService` (write), `HandResultBuilder` (build orchestration). Transaction boundaries
-  live here.
+  (write), `AnalyzedSessionService` (write), `PokerSessionService` (write), `HandResultBuilder` (build
+  orchestration). Transaction boundaries live here.
 - **`*Query`** = a read-only use case (`@Service` + `@Transactional(readOnly = true)`). Prefer returning
   domain objects (`Page<PokerSession>`) and letting the web layer map to response records; see the
   dependency debts above for the legacy `HandResultQuery`.
@@ -591,13 +595,16 @@ Naming conventions in this codebase differ slightly from the Spring defaults —
   strategies must not call back into `EquityCalculator`.
 - **`ParsingRule` + `ActionMapper`** = the parser engine. A `ParsingRule` pairs a regex `Pattern` with a
   functional `ActionMapper` (`(Matcher, ParserContext, String) -> List<Action>`). Rules are declared in
-  `PokerStarsParsingRuleFactory`; `PokerStarsParser` applies them line-by-line, **first match wins**.
+  `PokerStarsParsingRuleFactory`; `PokerStarsParser` applies them line-by-line, **first match wins**. Everything
+  that only makes sense for PokerStars text (the ET time zone of the header, `(button)`, `showed [..]`) is read here:
+  the `Action`s carry site-independent values (`TIME` = ISO-8601 UTC), and handlers never read the raw line for it.
 - **`*Converter` (`AttributeConverter`)** = JPA converters (`@Converter(autoApply = true)`) that persist rich
   value objects as strings (`Board`, `PocketCards`). This keeps the DB schema simple and the domain rich.
 - **`HandState`** = a **mutable** working accumulator (`@Data`) used only during building; it is **not**
   persisted. `heroName` is `final` (set in the constructor).
   Related state is grouped in **aggregates** (`HeroChips`, `PreFlopContext`, `HeroPreFlopDecisions`, `SummarySeats`):
-  public getters, **package-private mutators**. `HandState` is their parent: handlers read through
+  public getters, **package-private mutators** (except `SummarySeats`: `ReplayState` fills its own, so positions and
+  shown cards have a single implementation). `HandState` is their parent: handlers read through
   `state.getHeroChips()...` but change them only through `HandState` methods named by intent (`heroRaisesTo`,
   `recordPreFlopRaise`, `heroFacesThreeBet`, ...), which delegate. Values combining aggregates (steal flags, pot type,
   net profit, all-in EV) are computed on `HandState`. Each aggregate's rules are tested in its own `*Test`.
@@ -622,7 +629,7 @@ Follow the patterns already present. Key rules:
 - **Static factory methods** are the standard construction idiom: `fromHandHistory`, `fromString`,
   `fromSymbol`, `fromDb`, `fromScore`, `fromFileName`, `of(...)`. Name factories by their source/intent.
 - **No nulls leaking as control flow** — use `Optional` where a value may be absent
-  (`Position.getExplicitPosition` returns `Optional<Position>`). Guard against `null` when mapping entities to
+  (`SummarySeats.positionOf` returns `Optional<Position>`). Guard against `null` when mapping entities to
   DTOs.
 - **Fail fast on bad input** with `IllegalArgumentException` (see `Rank.fromSymbol`, `HandEvaluator.eval`).
   Remember it becomes an HTTP 400.
@@ -642,7 +649,7 @@ Follow the patterns already present. Key rules:
   (only for mutable helpers like `HandState`), `@NoArgsConstructor(access = PRIVATE)` for utility/JPA classes,
   `@EqualsAndHashCode` (value-like classes only — not on Spring beans such as handlers), `@Slf4j` for logging.
 - Utility classes have a **private no-args constructor** (`@NoArgsConstructor(access = PRIVATE)`) and only
-  `static` methods (`PositionUtils`, `PokerSessionUtils`, `HandEvaluator`, `ShowdownEvaluator`, `Deck`,
+  `static` methods (`PokerSessionUtils`, `HandEvaluator`, `ShowdownEvaluator`, `Deck`,
   `PokerStarsParsingRuleFactory`).
 
 ### Spring

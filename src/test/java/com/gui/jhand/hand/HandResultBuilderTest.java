@@ -50,9 +50,10 @@ class HandResultBuilderTest {
 
 		List<ActionHandler> handlers = List.of(new HeaderHandler(), new RaiseHandler(), new CollectedHandler(),
 				new DealtToHeroHandler(), new UncalledBetHandler(), new PostAnteHandler(), new SeatSummaryHandler(),
-				new InvestmentHandler(), new TimeHandler(), new BoardHandler(), new BigBlindLevelHandler(),
-				new TotalPotHandler(), new SeatInfoHandler(), new FoldHandler(), new FlopHandler(),
-				new ShowdownHandler(), new PreFlopActionHandler(), new LastActionStreetHandler());
+				new SummaryPositionHandler(), new SummaryCardsHandler(), new InvestmentHandler(), new TimeHandler(),
+				new BoardHandler(), new BigBlindLevelHandler(), new TotalPotHandler(), new SeatInfoHandler(),
+				new FoldHandler(), new FlopHandler(), new ShowdownHandler(), new PreFlopActionHandler(),
+				new LastActionStreetHandler());
 
 		equityCalculator = Mockito.mock(EquityCalculator.class);
 		builder = new HandResultBuilder(new ActionHandlerRegistry(handlers), new HandRankResolver(),

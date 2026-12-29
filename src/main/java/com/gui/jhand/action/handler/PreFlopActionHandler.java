@@ -25,7 +25,7 @@ public class PreFlopActionHandler implements ActionHandler {
 			return;
 		}
 
-		if (state.getHeroName().equals(action.getPlayerName())) {
+		if (state.isHero(action)) {
 			recordHeroDecision(action.getType(), state);
 		}
 

@@ -43,19 +43,26 @@ public class ActionTemplateLoader {
 			.create();
 	}
 
-	public static Action validGuiSeatResultAtBB() {
+	public static Action validGuiSeatResult() {
 		return Instancio.of(Action.class)
 			.set(field(Action::getPlayerName), "GuiRodri2013")
 			.set(field(Action::getType), SEAT_HAND_RESULT)
-			.set(field(Action::getRawLine), "GuiRodri2013 (big blind) folded on the Flop")
 			.create();
 	}
 
-	public static Action validGuiSeatResultAtBtn() {
+	public static Action validGuiSummaryPosition(String position) {
 		return Instancio.of(Action.class)
 			.set(field(Action::getPlayerName), "GuiRodri2013")
-			.set(field(Action::getType), SEAT_HAND_RESULT)
-			.set(field(Action::getRawLine), "GuiRodri2013 (button) folded on the Flop")
+			.set(field(Action::getType), SUMMARY_POSITION)
+			.set(field(Action::getMainInformation), position)
+			.create();
+	}
+
+	public static Action validGuiSummaryCards() {
+		return Instancio.of(Action.class)
+			.set(field(Action::getPlayerName), "GuiRodri2013")
+			.set(field(Action::getType), SUMMARY_CARDS)
+			.set(field(Action::getMainInformation), "Ah Qc")
 			.create();
 	}
 
@@ -76,7 +83,7 @@ public class ActionTemplateLoader {
 	}
 
 	public static Action validNow() {
-		return Instancio.of(Action.class).set(field(Action::getMainInformation), "2026/02/24 18:11:16").create();
+		return Instancio.of(Action.class).set(field(Action::getMainInformation), "2026-02-24T23:11:16Z").create();
 	}
 
 }

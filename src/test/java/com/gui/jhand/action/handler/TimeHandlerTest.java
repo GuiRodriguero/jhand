@@ -9,20 +9,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 
 import static com.gui.jhand.action.ActionType.TIME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 class TimeHandlerTest {
-
-	private static final ZoneId ET_ZONE = ZoneId.of("America/New_York");
-
-	private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss");
 
 	private TimeHandler handler;
 
@@ -48,12 +40,7 @@ class TimeHandlerTest {
 		state = HandStateTemplateLoader.validGui();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTime()).isEqualTo(getUtcInstant(action.getMainInformation()));
-	}
-
-	private Instant getUtcInstant(String time) {
-		LocalDateTime localDateTime = LocalDateTime.parse(time, FORMATTER);
-		return ZonedDateTime.of(localDateTime, ET_ZONE).toInstant();
+		assertThat(state.getTime()).isEqualTo(Instant.parse("2026-02-24T23:11:16Z"));
 	}
 
 }

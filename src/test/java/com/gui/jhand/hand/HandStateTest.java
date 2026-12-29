@@ -1,6 +1,7 @@
 package com.gui.jhand.hand;
 
 import com.gui.jhand.TestBase;
+import com.gui.jhand.action.ActionTemplateLoader;
 import com.gui.jhand.core.exception.BusinessException;
 import com.gui.jhand.core.poker.Board;
 import com.gui.jhand.core.poker.PocketCards;
@@ -29,6 +30,12 @@ class HandStateTest extends TestBase {
 	@Test
 	void should_instantiate() {
 		assertThat(handState).isEqualTo(new HandState("hero"));
+	}
+
+	@Test
+	void should_recognize_only_the_hero_actions() {
+		assertThat(new HandState("GuiRodri2013").isHero(ActionTemplateLoader.validGui())).isTrue();
+		assertThat(handState.isHero(ActionTemplateLoader.validGui())).isFalse();
 	}
 
 	@Test
@@ -187,11 +194,15 @@ class HandStateTest extends TestBase {
 	}
 
 	@Test
-	void should_add_a_summary_line() {
+	void should_record_a_summary_seat_with_its_position_and_cards() {
 		SummarySeats expected = new SummarySeats();
-		expected.add("hero", "hero (button) folded before flop");
+		expected.add("hero");
+		expected.setPosition("hero", Position.BTN);
+		expected.setCards("hero", PocketCards.fromHandHistory("As Ad"));
 
-		handState.addSummaryLine("hero", "hero (button) folded before flop");
+		handState.addSummarySeat("hero");
+		handState.setSummaryPosition("hero", Position.BTN);
+		handState.setSummaryCards("hero", PocketCards.fromHandHistory("As Ad"));
 
 		assertThat(handState.getSummarySeats()).isEqualTo(expected);
 	}
@@ -404,7 +415,7 @@ class HandStateTest extends TestBase {
 
 	@Test
 	void should_find_a_pre_flop_all_in_with_no_board_card() {
-		showdownAgainst("villain showed [kh kd] and lost");
+		showdownAgainstKings();
 
 		assertThat(handState.getAllInShowdown()).contains(new AllInShowdown(PocketCards.fromHandHistory("As Ad"),
 				PocketCards.fromHandHistory("Kh Kd"), new Board(List.of())));
@@ -412,7 +423,7 @@ class HandStateTest extends TestBase {
 
 	@Test
 	void should_find_a_flop_all_in_with_the_flop_cards() {
-		showdownAgainst("villain showed [kh kd] and lost");
+		showdownAgainstKings();
 		handState.setLastActionStreet(FLOP);
 
 		assertThat(handState.getAllInShowdown()).contains(new AllInShowdown(PocketCards.fromHandHistory("As Ad"),
@@ -420,8 +431,8 @@ class HandStateTest extends TestBase {
 	}
 
 	@Test
-	void should_find_a_turn_all_in_with_the_turn_cards_against_mucked_cards() {
-		showdownAgainst("villain mucked [kh kd]");
+	void should_find_a_turn_all_in_with_the_turn_cards() {
+		showdownAgainstKings();
 		handState.setLastActionStreet(TURN);
 
 		assertThat(handState.getAllInShowdown()).contains(new AllInShowdown(PocketCards.fromHandHistory("As Ad"),
@@ -430,7 +441,7 @@ class HandStateTest extends TestBase {
 
 	@Test
 	void should_not_find_an_all_in_when_the_betting_reached_the_river() {
-		showdownAgainst("villain showed [kh kd] and lost");
+		showdownAgainstKings();
 		handState.setLastActionStreet(RIVER);
 
 		assertThat(handState.getAllInShowdown()).isEmpty();
@@ -438,7 +449,7 @@ class HandStateTest extends TestBase {
 
 	@Test
 	void should_not_find_an_all_in_without_showdown() {
-		showdownAgainst("villain showed [kh kd] and lost");
+		showdownAgainstKings();
 		handState.setWentToShowdown(false);
 
 		assertThat(handState.getAllInShowdown()).isEmpty();
@@ -446,7 +457,7 @@ class HandStateTest extends TestBase {
 
 	@Test
 	void should_find_an_all_in_with_an_empty_board_when_no_board_was_dealt() {
-		showdownAgainst("villain showed [kh kd] and lost");
+		showdownAgainstKings();
 		handState.setBoard(null);
 		handState.setLastActionStreet(FLOP);
 
@@ -456,15 +467,16 @@ class HandStateTest extends TestBase {
 
 	@Test
 	void should_not_find_an_all_in_when_no_opponent_shows_cards() {
-		showdownAgainst("villain folded on the River");
+		showdown();
 
 		assertThat(handState.getAllInShowdown()).isEmpty();
 	}
 
 	@Test
 	void should_not_find_a_multiway_all_in() {
-		showdownAgainst("villain showed [kh kd] and lost");
-		handState.addSummaryLine("other", "seat 3: other showed [qh qd] and lost");
+		showdownAgainstKings();
+		handState.addSummarySeat("other");
+		handState.setSummaryCards("other", PocketCards.fromHandHistory("Qh Qd"));
 
 		assertThat(handState.getAllInShowdown()).isEmpty();
 	}
@@ -485,20 +497,29 @@ class HandStateTest extends TestBase {
 		assertThat(handState.getAllInEvNetProfit(new BigDecimal("0.8125"))).isEqualTo(ChipsUtils.of(312.5));
 	}
 
-	private void showdownAgainst(String villainResult) {
+	private void showdownAgainstKings() {
+		showdown();
+		handState.setSummaryCards("villain", PocketCards.fromHandHistory("Kh Kd"));
+	}
+
+	private void showdown() {
 		handState.setHeroCards(PocketCards.fromHandHistory("As Ad"));
 		handState.setBoard(Board.fromString("2c 7d 9h Ks 3s"));
 		handState.setWentToShowdown(true);
-		handState.addSummaryLine("hero", "seat 1: hero showed [as ad] and won (100)");
-		handState.addSummaryLine("villain", "seat 2: " + villainResult);
-		handState.addSummaryLine("folder", "seat 3: folder folded before flop");
+		handState.addSummarySeat("hero");
+		handState.setSummaryCards("hero", PocketCards.fromHandHistory("As Ad"));
+		handState.addSummarySeat("villain");
+		handState.addSummarySeat("folder");
 	}
 
 	private void seatFourPlayers(String button, String smallBlind, String bigBlind, String underTheGun) {
-		handState.addSummaryLine(button, button + " (button) folded before flop");
-		handState.addSummaryLine(smallBlind, smallBlind + " (small blind) folded before flop");
-		handState.addSummaryLine(bigBlind, bigBlind + " (big blind) folded before flop");
-		handState.addSummaryLine(underTheGun, underTheGun + " folded before flop");
+		handState.addSummarySeat(button);
+		handState.setSummaryPosition(button, Position.BTN);
+		handState.addSummarySeat(smallBlind);
+		handState.setSummaryPosition(smallBlind, Position.SB);
+		handState.addSummarySeat(bigBlind);
+		handState.setSummaryPosition(bigBlind, Position.BB);
+		handState.addSummarySeat(underTheGun);
 	}
 
 	@ParameterizedTest

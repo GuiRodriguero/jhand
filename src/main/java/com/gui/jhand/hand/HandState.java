@@ -1,5 +1,6 @@
 package com.gui.jhand.hand;
 
+import com.gui.jhand.action.Action;
 import com.gui.jhand.action.ActionStreet;
 import com.gui.jhand.core.exception.BusinessException;
 import com.gui.jhand.core.poker.Board;
@@ -117,8 +118,16 @@ public class HandState {
 		this.heroPreFlop.faceThreeBet(folded);
 	}
 
-	public void addSummaryLine(String playerName, String summaryLine) {
-		this.summarySeats.add(playerName, summaryLine);
+	public void addSummarySeat(String playerName) {
+		this.summarySeats.add(playerName);
+	}
+
+	public void setSummaryPosition(String playerName, Position position) {
+		this.summarySeats.setPosition(playerName, position);
+	}
+
+	public void setSummaryCards(String playerName, PocketCards cards) {
+		this.summarySeats.setCards(playerName, cards);
 	}
 
 	public boolean isPreFlopAggressor(String playerName) {
@@ -127,6 +136,10 @@ public class HandState {
 
 	public boolean isHeroInHand() {
 		return this.heroCards != null && !this.heroFolded;
+	}
+
+	public boolean isHero(Action action) {
+		return this.heroName.equals(action.getPlayerName());
 	}
 
 	public Optional<Position> positionOf(String playerName) {
