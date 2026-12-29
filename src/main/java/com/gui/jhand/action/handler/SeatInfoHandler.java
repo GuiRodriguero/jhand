@@ -19,7 +19,7 @@ public class SeatInfoHandler implements ActionHandler {
 
 	@Override
 	public void handle(Action action, HandState state) {
-		if (state.getHeroName().equals(action.getPlayerName())) {
+		if (state.isHero(action)) {
 			state.setHeroStartingStack(action.getAmount());
 		}
 	}

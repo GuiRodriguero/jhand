@@ -1,6 +1,7 @@
 package com.gui.jhand.hand;
 
 import com.gui.jhand.TestBase;
+import com.gui.jhand.action.ActionTemplateLoader;
 import com.gui.jhand.core.exception.BusinessException;
 import com.gui.jhand.core.poker.Board;
 import com.gui.jhand.core.poker.PocketCards;
@@ -29,6 +30,12 @@ class HandStateTest extends TestBase {
 	@Test
 	void should_instantiate() {
 		assertThat(handState).isEqualTo(new HandState("hero"));
+	}
+
+	@Test
+	void should_recognize_only_the_hero_actions() {
+		assertThat(new HandState("GuiRodri2013").isHero(ActionTemplateLoader.validGui())).isTrue();
+		assertThat(handState.isHero(ActionTemplateLoader.validGui())).isFalse();
 	}
 
 	@Test

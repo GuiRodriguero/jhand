@@ -146,7 +146,7 @@ Agents must understand the poker vocabulary to reason about the code correctly.
 
 - **Hero** — the tracked player, read from the file's `Dealt to` lines (`heroName`). **All statistics are computed only
   for the hero**; every hero-specific `ActionHandler` filters actions with
-  `state.getHeroName().equals(action.getPlayerName())` (always in this order).
+  `state.isHero(action)`.
 - **Street** (`ActionStreet`) — the phases of a hand: `PRE_FLOP, FLOP, TURN, RIVER, SHOWDOWN, SUMMARY`.
 - **Position** (`Position` in `com.gui.jhand.hand`) — the hero's seat relative to the button:
   `BTN, SB, BB, CO, MP, UTG`. Blinds/button positions are read explicitly from the summary line; other

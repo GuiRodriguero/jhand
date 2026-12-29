@@ -19,7 +19,7 @@ public class UncalledBetHandler implements ActionHandler {
 
 	@Override
 	public void handle(Action action, HandState state) {
-		if (state.getHeroName().equals(action.getPlayerName())) {
+		if (state.isHero(action)) {
 			state.heroTakesBackUncalledBet(action.getAmount());
 		}
 	}

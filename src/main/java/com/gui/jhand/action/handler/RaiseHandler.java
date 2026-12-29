@@ -20,7 +20,7 @@ public class RaiseHandler implements ActionHandler {
 
 	@Override
 	public void handle(Action action, HandState state) {
-		if (state.getHeroName().equals(action.getPlayerName())) {
+		if (state.isHero(action)) {
 			state.heroRaisesTo(action.getAmount());
 
 			if (state.getCurrentStreet() == PRE_FLOP) {
