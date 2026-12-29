@@ -12,9 +12,10 @@ class CashSessionResponseTest {
 	void should_map_all_fields_from_cash_session() {
 		CashPokerSession entity = valid(CashPokerSession.class);
 
-		assertThat(CashSessionResponse.of(entity)).isEqualTo(new CashSessionResponse(entity.getId(),
-				entity.getExternalId(), entity.getType().name(), entity.getHandCount(), entity.getStartTime(),
-				entity.getEndTime(), entity.getNetProfit(), entity.getBigBlind()));
+		assertThat(CashSessionResponse.of(entity))
+			.isEqualTo(new CashSessionResponse(entity.getId(), entity.getExternalId(), entity.getSite().name(),
+					entity.getHeroName(), entity.getType().name(), entity.getHandCount(), entity.getStartTime(),
+					entity.getEndTime(), entity.getNetProfit(), entity.getBigBlind()));
 	}
 
 }

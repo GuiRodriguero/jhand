@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,5 +24,11 @@ interface PokerSessionRepository extends JpaRepository<PokerSession, UUID> {
 	Optional<PokerSession> findByUserIdAndSiteAndExternalId(UUID userId, PokerSite site, String externalId);
 
 	Optional<PokerSession> findFirstByUserIdAndSiteAndHeroNameNot(UUID userId, PokerSite site, String heroName);
+
+	@Query("""
+			select new com.gui.jhand.pokersession.PlayerAccount(s.site, s.heroName, count(s), coalesce(sum(s.handCount), 0))
+			from PokerSession s where s.userId = :userId
+			group by s.site, s.heroName order by s.site, s.heroName""")
+	List<PlayerAccount> findAllAccountsByUserId(UUID userId);
 
 }

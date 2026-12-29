@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -19,6 +20,10 @@ public class PokerSessionQuery {
 	public Page<PokerSession> findAllSessions(UUID userId, SessionType type, Pageable pageable) {
 		return type == null ? repository.findAllByUserId(userId, pageable)
 				: repository.findAllByUserIdAndType(userId, type, pageable);
+	}
+
+	public List<PlayerAccount> findAllAccounts(UUID userId) {
+		return repository.findAllAccountsByUserId(userId);
 	}
 
 	public PokerSession findById(UUID userId, UUID sessionId) {

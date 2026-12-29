@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.gui.jhand.core.poker.PokerSite.POKERSTARS;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.HERO_NAME;
 import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static com.gui.jhand.pokersession.SessionType.CASH_GAME;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +52,14 @@ class PokerSessionQueryTest extends TestBase {
 		InOrder inOrder = inOrder(repository);
 		inOrder.verify(repository).findAllByUserId(USER_ID, pageable);
 		inOrder.verifyNoMoreInteractions();
+	}
+
+	@Test
+	void should_find_the_player_accounts_of_the_user() {
+		List<PlayerAccount> accounts = List.of(new PlayerAccount(POKERSTARS, HERO_NAME, 3L, 120L));
+		when(repository.findAllAccountsByUserId(USER_ID)).thenReturn(accounts);
+
+		assertThat(query.findAllAccounts(USER_ID)).isEqualTo(accounts);
 	}
 
 	@Test
