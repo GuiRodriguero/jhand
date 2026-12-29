@@ -22,4 +22,6 @@ interface PokerSessionRepository extends JpaRepository<PokerSession, UUID> {
 
 	Optional<PokerSession> findByUserIdAndSiteAndExternalId(UUID userId, PokerSite site, String externalId);
 
+	Optional<PokerSession> findFirstByUserIdAndSiteAndHeroNameNot(UUID userId, PokerSite site, String heroName);
+
 }

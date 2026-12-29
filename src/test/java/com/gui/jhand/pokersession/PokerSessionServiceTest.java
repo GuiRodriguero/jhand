@@ -1,6 +1,7 @@
 package com.gui.jhand.pokersession;
 
 import com.gui.jhand.TestBase;
+import com.gui.jhand.core.exception.BusinessException;
 import com.gui.jhand.core.utils.ChipsUtils;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -10,12 +11,16 @@ import java.time.Instant;
 import java.util.Optional;
 
 import static com.gui.jhand.core.poker.PokerSite.POKERSTARS;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.HERO_NAME;
 import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.identity;
 import static com.gui.jhand.pokersession.TournamentResult.UNKNOWN_FINISH_POSITION;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class PokerSessionServiceTest extends TestBase {
@@ -41,7 +46,9 @@ class PokerSessionServiceTest extends TestBase {
 		assertThat(service.save(session)).isEqualTo(session);
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).lockUntilTransactionEnds(identity.toString());
+		inOrder.verify(repository).lockUntilTransactionEnds(identity.userId() + ":" + identity.site());
+		inOrder.verify(repository)
+			.findFirstByUserIdAndSiteAndHeroNameNot(identity.userId(), identity.site(), identity.heroName());
 		inOrder.verify(repository)
 			.findByUserIdAndSiteAndExternalId(identity.userId(), identity.site(), identity.externalId());
 		inOrder.verify(repository).save(session);
@@ -61,6 +68,21 @@ class PokerSessionServiceTest extends TestBase {
 		when(repository.save(any(PokerSession.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
 		assertThat(service.save(imported)).isEqualTo(merged);
+	}
+
+	@Test
+	void should_refuse_a_second_account_on_the_same_site() {
+		PokerSession other = TournamentPokerSession.of(identity("T1"), 10, null, null,
+				new TournamentResult(ChipsUtils.of(0), ChipsUtils.of(0), UNKNOWN_FINISH_POSITION, false));
+		PokerSession session = TournamentPokerSession.of(new SessionIdentity(USER_ID, POKERSTARS, "T2", "OtherNick"),
+				10, null, null,
+				new TournamentResult(ChipsUtils.of(0), ChipsUtils.of(0), UNKNOWN_FINISH_POSITION, false));
+		when(repository.findFirstByUserIdAndSiteAndHeroNameNot(USER_ID, POKERSTARS, "OtherNick"))
+			.thenReturn(Optional.of(other));
+
+		assertThatThrownBy(() -> service.save(session)).isInstanceOf(BusinessException.class)
+			.hasMessage("OtherNick is not your POKERSTARS account: your account there is " + HERO_NAME);
+		verify(repository, never()).save(any(PokerSession.class));
 	}
 
 }
