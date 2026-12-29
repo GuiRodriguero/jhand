@@ -19,7 +19,7 @@ class SeatSummaryHandlerTest {
 	@BeforeEach
 	void setUp() {
 		handler = new SeatSummaryHandler();
-		state = new HandState("GuiRodri2013", "My Session");
+		state = new HandState("GuiRodri2013");
 		state.addSummaryLine("villain1", "villain1 folded before flop");
 	}
 

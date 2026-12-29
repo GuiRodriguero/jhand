@@ -23,7 +23,7 @@ class PreFlopActionHandlerTest extends TestBase {
 	@Override
 	public void init() {
 		handler = new PreFlopActionHandler();
-		state = new HandState(HERO, "My Session");
+		state = new HandState(HERO);
 	}
 
 	@Test

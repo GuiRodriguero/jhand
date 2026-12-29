@@ -5,17 +5,18 @@ import com.gui.jhand.pokersession.TournamentResultsReport;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 public record TournamentResultsResponse(int tournaments, BigDecimal totalBuyIn, BigDecimal totalPrize,
 		BigDecimal netProfit, BigDecimal roi, BigDecimal itmPercentage, int wins, BigDecimal averageNetProfit,
 		List<PointResponse> points, List<BuyInResponse> byBuyIn) {
 
-	public record PointResponse(int tournamentNumber, String sessionId, Instant startTime, BigDecimal netProfit,
-			BigDecimal cumulativeNetProfit) {
+	public record PointResponse(int tournamentNumber, UUID sessionId, String sessionExternalId, Instant startTime,
+			BigDecimal netProfit, BigDecimal cumulativeNetProfit) {
 
 		static PointResponse of(TournamentResultsReport.Point point) {
-			return new PointResponse(point.tournamentNumber(), point.sessionId(), point.startTime(), point.netProfit(),
-					point.cumulativeNetProfit());
+			return new PointResponse(point.tournamentNumber(), point.sessionId(), point.sessionExternalId(),
+					point.startTime(), point.netProfit(), point.cumulativeNetProfit());
 		}
 
 	}

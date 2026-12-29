@@ -23,12 +23,12 @@ class HandStateTest extends TestBase {
 
 	@Override
 	public void init() {
-		handState = new HandState("hero", "My Session");
+		handState = new HandState("hero");
 	}
 
 	@Test
 	void should_instantiate() {
-		assertThat(handState).isEqualTo(new HandState("hero", "My Session"));
+		assertThat(handState).isEqualTo(new HandState("hero"));
 	}
 
 	@Test

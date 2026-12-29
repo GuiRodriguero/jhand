@@ -15,7 +15,7 @@ lookup-table evaluator, and **persists** the result so it can be queried through
 The typical flow is:
 
 1. A client uploads one or more `.txt` hand-history files (`POST /v1/hands/import/batch`).
-2. Each file becomes a **poker session** (`sessionId` = file name without `.txt`; for a tournament, also without
+2. Each file becomes a **poker session** (`externalId` = file name without `.txt`; for a tournament, also without
    the `HHyyyymmdd ` date prefix, so the files of one tournament that crosses midnight —
    `HH20261116 T4047955690 …` and `HH20261117 T4047955690 …` — are **one** session).
 3. Each file is split into individual hands and parsed line-by-line into `Action`s.
@@ -25,8 +25,15 @@ The typical flow is:
    profit** for a cash game, **prize − buy-in** for a tournament (see "Tournament session result").
 6. The client lists/filters stored hands (`GET /v1/hands`) and sessions (`GET /v1/sessions`).
 
-There is currently **no authentication** and a single **hero** (the tracked player) is passed explicitly on import.
-Re-importing the same file overwrites its hands and its session (ids are natural keys). A session's `handCount`,
+**Ownership:** every session and hand belongs to a user (`userId`), and every read and write is scoped to it. Players of
+the same hand each import their own copy into their own account (their files differ: only their own cards are dealt
+face up), so hands are **never shared** between users. There is currently **no authentication**: `user.CurrentUser`
+always returns the `jhand.default-user-id` property; login will replace only that class. The **hero** (the tracked
+player) is passed explicitly on import and stored on the session (`heroName`).
+
+Ids are internal UUIDs (v7). The natural keys are unique **per user**: `(userId, externalId)` for a session,
+`(userId, handId)` for a hand (`handId` = PokerStars number). Re-importing a file overwrites its hands and its session
+and keeps their UUIDs. A session's `handCount`,
 `startTime` and `endTime` are read back from **all** its stored hands after each import, and
 `PokerSessionService.save` merges the new session with the stored one (`PokerSession.mergeWith`): a cash session is
 replaced; a tournament keeps the finish line of whichever file has it (`TournamentResult.mergeWith`). So the files
@@ -282,6 +289,8 @@ com.gui.jhand
 │   ├── web                     # GlobalExceptionHandler (@RestControllerAdvice, ProblemDetail)
 │   └── configuration           # WebConfiguration (CORS, MVC)
 │
+├── user                        # CurrentUser: id of the user of the request (fixed by property until there is a login)
+│
 ├── action                      # the "Action" domain: a single parsed event in a hand
 │   ├── Action, ActionType, ActionStreet
 │   └── handler                 # Strategy handlers that fold Actions into HandState
@@ -326,7 +335,7 @@ com.gui.jhand
 │   │                           #   CashSessionCollector, TournamentSessionCollector
 │   ├── HandImportService       # import use case (write side)
 │   ├── HandResultQuery         # read use case (Page<HandResult>; findAllBySessionId, ordered by time;
-│   │                           #   findById → ResourceNotFoundException)
+│   │                           #   findByHandId → ResourceNotFoundException)
 │   ├── HandResultFilter        # query criteria record (bound from request params)
 │   ├── HandResultCriteria      # filters of the cross-session reports (sessionType, from, to, position)
 │   ├── HandOutcome             # projection record (handId, time, position, potType, heroCards, startingStack,
@@ -364,7 +373,7 @@ com.gui.jhand
 │   │       └── ResultsReportResponse        # response record
 │   │
 │   └── replay                  # visual replay of one hand (every player), rebuilt on read from rawHand
-│       ├── HandReplayQuery     # read use case: HandResultQuery.findById → PokerStarsParser.parse(rawHand)
+│       ├── HandReplayQuery     # read use case: HandResultQuery.findByHandId → PokerStarsParser.parse(rawHand)
 │       │                       #   → HandReplay.of(hand, actions)
 │       ├── HandReplay          # record: header, seats, streets (actions with pot/stack after), results
 │       ├── ReplayState         # mutable accumulator folding the Actions of all players (like HandState)
@@ -373,7 +382,8 @@ com.gui.jhand
 │           └── HandReplayResponse     # response record
 │
 └── pokersession                # the "PokerSession" aggregate (one imported file)
-    ├── PokerSession            # abstract JPA @Entity (sessionId, type, handCount, startTime, endTime,
+    ├── SessionIdentity         # record: userId, externalId, heroName (what the session factories receive)
+    ├── PokerSession            # abstract JPA @Entity (id, userId, externalId, heroName, type, handCount, startTime, endTime,
     │                           #   netProfit); SINGLE_TABLE inheritance, discriminator = the `type` column.
     │                           #   startTime/endTime = time of the first/last hand of the file
     ├── CashPokerSession        # netProfit = sum of the hands (dollars); + bigBlind (of the first hand)
@@ -389,8 +399,8 @@ com.gui.jhand
     ├── TournamentResultsReport # record: Summary (tournaments, buy-ins, prizes, net, ROI, ITM %, wins, average),
     │                           #   cumulative profit points, Summary by buy-in; of(List<TournamentPokerSession>)
     ├── TournamentResultsCriteria  # realMoney, from, to (tournament start)
-    ├── PokerSessionUtils       # normalizeSessionId(fileName, type): strip ".txt" + the type's rule
-    │                           #   (SessionType.toSessionId: tournament drops the "HHyyyymmdd " prefix)
+    ├── PokerSessionUtils       # normalizeExternalId(fileName, type): strip ".txt" + the type's rule
+    │                           #   (SessionType.toExternalId: tournament drops the "HHyyyymmdd " prefix)
     └── web
         ├── PokerSessionRestService  # GET /v1/sessions, GET /v1/sessions/{sessionId}
         ├── TournamentResultsRestService, TournamentResultsResponse  # GET /v1/tournament-results
@@ -407,7 +417,7 @@ com.gui.jhand
 - **`parser` depends only on `action` and `core`.** It produces `Action`s and never touches `HandState`,
   JPA, or Spring. It is a plain-Java engine (`PokerStarsParser` is instantiated with `new`, not injected).
 - **`action.handler` depends on `action`, `hand` (HandState), and `core`.** Handlers mutate `HandState`.
-- **`hand` depends on `action`, `parser`, `evaluator`, `equity` (`EquityCalculator`, for the all-in EV), `pokersession` (service, `SessionType`, `normalizeSessionId`, and the session factories
+- **`hand` depends on `action`, `parser`, `evaluator`, `equity` (`EquityCalculator`, for the all-in EV), `pokersession` (service, `SessionType`, `normalizeExternalId`, and the session factories
   `CashPokerSession.of` / `TournamentPokerSession.of` + `TournamentResult`), and
   `core`.** It is the application/persistence layer for hands.
 - **`hand.stats` depends on `hand` only through its public API** (`HandResultQuery`, `HandResult`, `Position`) and
@@ -417,15 +427,18 @@ com.gui.jhand
   `PositionUtils`), on `parser`/`action` (it re-parses `rawHand`), and on `core`. It never touches handlers or
   `HandState`: `ReplayState` folds **all players'** actions with its own `switch` over the `ActionType`s it uses
   (the hero handlers only track the hero). A new event the replay must show goes into that `switch`.
-- **`pokersession` depends on nothing but `core`.** It must not know `hand`.
+- **`pokersession` depends on nothing but `core`** (its `web` also on `user`). It must not know `hand`.
+- **`user` depends on nothing, and only `*.web` may depend on it.** Controllers read `currentUser.getId()` and pass the
+  `userId` as the **first argument** of every service/query; it never comes from a request parameter. Read it before any
+  parallel stream (it will be bound to the request thread).
 - **`*.web` (controllers) depend only on their domain's services/queries and domain objects**, never directly
   on repositories, the parser, or handlers.
 - Direction of flow: `web → service (Import/Query) → builder/handlers/parser → domain (core.poker)`.
 
 **Normalize at the boundary.** Inputs are normalized once, at the entry of the use case, and passed down
 already clean. Example: `HandImportService` derives the `SessionType` from the file name once, turns the file name
-into a `sessionId` with `PokerSessionUtils.normalizeSessionId(fileName, type)`, and passes both to
-`HandResultBuilder` and `SessionCollector`; none of those re-normalize or re-derive.
+into an `externalId` with `PokerSessionUtils.normalizeExternalId(fileName, type)`, and passes them
+down (`SessionIdentity` to the `SessionCollector`, the type to `HandResultBuilder`); none of those re-normalize or re-derive.
 
 **Polymorphism over type checks.** Behaviour that differs between cash games and tournaments lives in a
 per-type class (`CashPokerSession`/`TournamentPokerSession`, `CashSessionCollector`/`TournamentSessionCollector`).
@@ -445,35 +458,38 @@ The only place that branches on `SessionType` is the exhaustive `switch` in `Ses
 Write and read use cases are separated:
 
 - **Write side:** `HandImportRestService` → `HandImportService` (`@Transactional`) → `HandResultBuilder` (+ the
-  file's `SessionCollector`, fed every hand) → `HandResultRepository.saveAll(...)` →
-  `PokerSessionService.save(collector.toSession(sessionId, handCount, startTime, endTime))`.
+  file's `SessionCollector`, fed every hand) → `PokerSessionService.save(...)` (the hands' FK needs the session first) →
+  `HandResultRepository.saveAll(...)` with `HandResult.storedIn(session, storedId)` (sets the owner, the session and the
+  UUID the hand already had, if any) → `PokerSessionService.save(...)` again, with the count and times of **all** the
+  stored hands. `PokerSessionService.save` first takes a Postgres advisory lock on the session until the transaction
+  ends: the files of a batch are imported in parallel, and two of them can be the same tournament.
 - **Read side (hands):** `HandResultRestService` → `HandResultQuery` (`@Transactional(readOnly = true)`) →
   `HandResultRepository.findAll(spec, pageable)` (returns `Page<HandResult>`) → the controller maps with
   `HandResultSummaryResponse::of`.
-- **Read side (sessions):** `PokerSessionRestService` → `PokerSessionQuery.findAllSessions(type, pageable)`
+- **Read side (sessions):** `PokerSessionRestService` → `PokerSessionQuery.findAllSessions(userId, type, pageable)`
   (returns `Page<PokerSession>`) → the controller maps with `PokerSessionResponse::of`.
 - **Read side (session hand stats, `hand.stats`):** `SessionHandStatsRestService` →
-  `SessionHandStatsQuery.getStats(sessionId)` → `HandResultQuery.findAllBySessionId` →
-  `HandResultRepository.findAllBySessionIdOrderByTimeAscHandIdAsc` (returns the `HandResult` entities, backed by
-  the `idx_hand_result_session_id` index) → the query maps them with `SessionHand::of` → `SessionHandStats.of(hands)`
+  `SessionHandStatsQuery.getStats(userId, sessionId)` → `HandResultQuery.findAllBySessionId` →
+  `HandResultRepository.findAllByUserIdAndSessionIdOrderByTimeAscHandIdAsc` (returns the `HandResult` entities, backed by
+  the `idx_hand_result_session_id_time` index) → the query maps them with `SessionHand::of` → `SessionHandStats.of(hands)`
   → `SessionHandStatsResponse::of`. Repositories return entities; the `*Query` converts them to DTOs.
   Computed on every request on purpose: a session has hundreds to a few thousand hands, and computing on read
   means a new stat applies to every session without a re-import. Cache it (evicted on import) before
   persisting it, and only if a measurement shows it is slow.
 - **Read side (results report, `hand.stats`):** `ResultsRestService` (binds `HandResultCriteria` with
-  `@ModelAttribute` + `zone`) → `ResultsReportQuery.getReport(criteria, zone)` → `HandResultQuery.findAllOutcomes` →
-  `HandResultRepository.findBy(withCriteria(criteria), q -> q.as(HandOutcome.class).sortBy(time, handId).all())` →
+  `@ModelAttribute` + `zone`) → `ResultsReportQuery.getReport(userId, criteria, zone)` → `HandResultQuery.findAllOutcomes` (by `userId`, `idx_hand_result_user_id_time`) →
+  `HandResultRepository.findBy(withCriteria(userId, criteria), q -> q.as(HandOutcome.class).sortBy(time, handId).all())` →
   `ResultsReport.of(outcomes, zone)` → `ResultsReportResponse::of`. It reads hands of **every** session, so it must
   stay a **projection**: the generated SQL selects only the `HandOutcome` columns (checked with `show-sql`); never load
   `HandResult` entities (with `rawHand`) for a cross-session report. Amounts are **only in bb**: it mixes sessions,
   and dollars/chips must never be summed across sessions. Computed on read, like the session stats.
 - **Read side (tournament results, `pokersession`):** `TournamentResultsRestService` →
-  `TournamentResultsQuery.getReport(criteria)` → `TournamentPokerSessionRepository.findAll(withCriteria, startTime)`
+  `TournamentResultsQuery.getReport(userId, criteria)` → `TournamentPokerSessionRepository.findAll(withCriteria, startTime)`
   → `TournamentResultsReport.of(tournaments)` → `TournamentResultsResponse::of`. Reads only sessions (never hands):
   money in the buy-in currency, and `realMoney` is always a filter so dollars and play money are never summed.
   ROI = `netProfit / totalBuyIn` (%), ITM = `TournamentOutcome` ≠ `OUT_OF_THE_MONEY` (a win always counts).
-- **Read side (hand replay, `hand.replay`):** `HandReplayRestService` → `HandReplayQuery.getReplay(handId)` →
-  `HandResultQuery.findById` (404 if unknown) → `PokerStarsParser.parse(rawHand)` → `HandReplay.of(hand, actions)` →
+- **Read side (hand replay, `hand.replay`):** `HandReplayRestService` → `HandReplayQuery.getReplay(userId, handId)` →
+  `HandResultQuery.findByHandId` (404 if unknown) → `PokerStarsParser.parse(rawHand)` → `HandReplay.of(hand, actions)` →
   `HandReplayResponse::of`. Only the requested hand is read. Rebuilt on every request,
   like the stats: a parser/replay improvement applies to every stored hand without a re-import.
   Replay rules (`ReplayState`): antes are dead money (pot and stack, not the street investment); blinds/calls/bets add
@@ -484,16 +500,21 @@ Write and read use cases are separated:
 
 ### REST API
 
+Every endpoint sees only the data of the current user; another user's session or hand is a **404**. `sessionId` is always
+the session's UUID (not a UUID → 400) and comes with its readable name: `externalId` in the session responses,
+`sessionExternalId` in the hand list, the replay and the `points` of the tournament results. `handId` is the PokerStars
+number, unique within the user.
+
 | Method & path | Description | Notes |
 |---|---|---|
 | `POST /v1/hands/import/batch` | multipart `files[]` + `heroName` | `204 No Content`; one transaction per file |
-| `GET /v1/hands` | paginated hands | filters: `handId`, `sessionId`, `sessionType` (`CASH_GAME`/`TOURNAMENT`; invalid → 400), `heroCards` (space-separated cards), `handRank`, `position` (`BTN`/`SB`/`BB`/`CO`/`MP`/`UTG`; invalid → 400); default sort `time,desc`, size 20 |
-| `GET /v1/sessions` | paginated sessions | optional filter `type` (`CASH_GAME`/`TOURNAMENT`; invalid → 400); each item has the common fields `{sessionId, type, handCount, startTime, endTime, netProfit}` plus its type's own: cash `{bigBlind}`, tournament `{buyIn, prize, finishPosition, realMoney, outcome}` (`outcome` = `TournamentOutcome` name) — `type` is the discriminator, a cash item never carries tournament fields and vice versa (`netProfit` is −buy-in, `prize` 0 and `finishPosition` 0 (unknown) for a tournament without hero finish line; `endTime` = start of the last hand); default sort `startTime,desc`, size 20 |
-| `GET /v1/sessions/{sessionId}` | one session | same body as an item of `GET /v1/sessions`; unknown id → 404 (`ProblemDetail`). The id contains spaces/`$`/`'`: the client must URL-encode it |
-| `GET /v1/sessions/{sessionId}/hand-stats` | hand-derived stats of one session | `{points[], stats, bbPer100, bestHand, worstHand, byPosition[]}`; `stats` = `{vpipPercentage, pfrPercentage, threeBetPercentage, foldToThreeBetPercentage, flatCallPercentage, stealPercentage, foldToStealPercentage, wentToShowdownPercentage, wonAtShowdownPercentage, wonWhenSawFlopPercentage, cbetPercentage, foldToCbetPercentage, riverCallPercentage, riverCallWonPercentage}` (`HeroStats`; a percentage is `null` when the session has no opportunity for it: no 3-bet/steal/c-bet spot, no flop, no showdown, no river bet faced). `points` = one per hand ordered by time `{handId, time, netProfit, netProfitInBb, cumulativeNetProfit, cumulativeNetProfitInBb, startingStack, stackInBb}` (`stackInBb` = `startingStack / blindValue` of that hand: the tournament chart in bb; the cumulative bb result is **not** a stack in tournaments, since the blinds grow); best/worst hand by `netProfitInBb` `{handId, time, heroCards, position, handRank, netProfit, netProfitInBb}`; `resultsByPosition` in `Position` order `{position, hands, netProfit, netProfitInBb}`. Amounts in the session's unit (tournament hands: chips). Session without hands → 404. URL-encode the id |
+| `GET /v1/hands` | paginated hands | filters: `handId`, `sessionId`, `sessionExternalId` (exact session name), `sessionType` (`CASH_GAME`/`TOURNAMENT`; invalid → 400), `heroCards` (space-separated cards), `handRank`, `position` (`BTN`/`SB`/`BB`/`CO`/`MP`/`UTG`; invalid → 400); default sort `time,desc`, size 20 |
+| `GET /v1/sessions` | paginated sessions | optional filter `type` (`CASH_GAME`/`TOURNAMENT`; invalid → 400); each item has the common fields `{sessionId, externalId, type, handCount, startTime, endTime, netProfit}` plus its type's own: cash `{bigBlind}`, tournament `{buyIn, prize, finishPosition, realMoney, outcome}` (`outcome` = `TournamentOutcome` name) — `type` is the discriminator, a cash item never carries tournament fields and vice versa (`netProfit` is −buy-in, `prize` 0 and `finishPosition` 0 (unknown) for a tournament without hero finish line; `endTime` = start of the last hand); default sort `startTime,desc`, size 20 |
+| `GET /v1/sessions/{sessionId}` | one session | same body as an item of `GET /v1/sessions`; unknown id → 404 (`ProblemDetail`). |
+| `GET /v1/sessions/{sessionId}/hand-stats` | hand-derived stats of one session | `{points[], stats, bbPer100, bestHand, worstHand, byPosition[]}`; `stats` = `{vpipPercentage, pfrPercentage, threeBetPercentage, foldToThreeBetPercentage, flatCallPercentage, stealPercentage, foldToStealPercentage, wentToShowdownPercentage, wonAtShowdownPercentage, wonWhenSawFlopPercentage, cbetPercentage, foldToCbetPercentage, riverCallPercentage, riverCallWonPercentage}` (`HeroStats`; a percentage is `null` when the session has no opportunity for it: no 3-bet/steal/c-bet spot, no flop, no showdown, no river bet faced). `points` = one per hand ordered by time `{handId, time, netProfit, netProfitInBb, cumulativeNetProfit, cumulativeNetProfitInBb, startingStack, stackInBb}` (`stackInBb` = `startingStack / blindValue` of that hand: the tournament chart in bb; the cumulative bb result is **not** a stack in tournaments, since the blinds grow); best/worst hand by `netProfitInBb` `{handId, time, heroCards, position, handRank, netProfit, netProfitInBb}`; `resultsByPosition` in `Position` order `{position, hands, netProfit, netProfitInBb}`. Amounts in the session's unit (tournament hands: chips). Session without hands → 404. |
 | `GET /v1/results` | results report across sessions (GTO Wizard "Results") | filters (all optional): `sessionType` (invalid → 400), `from`/`to` (ISO `Instant`, `from` inclusive, `to` exclusive; unparseable → 400), `position`; `zone` (IANA id, default `UTC`; invalid → 400) only groups the months. `{hands, winLossInBb, allInEvInBb, wonWithShowdownInBb, wonWithoutShowdownInBb, bbPer100, evBbPer100, stats, points[], byPosition[], byPotType[], byMonth[], byStackDepth[], vsRaise[], heatmap[]}` (`stats` = the `HeroStats` of `hand-stats`, over every matching hand; every percentage `null` without hands) (`allInEvInBb` = sum of `allInEvNetProfitInBb`, the "All-in EV" line; `evBbPer100` its bb/100). Every breakdown row and heatmap cell is `{<key>, hands, winLossInBb, allInEvInBb, bbPer100, evBbPer100}`. `byPotType` in `PotType` order (`WALK`, `LIMPED`, `SINGLE_RAISED`, `THREE_BET`, `FOUR_BET_PLUS`), only the types with hands (key `potType`). `heatmap` = **always the 169 cells** in `StartingHand.grid()` order (13×13 row-major: row = first rank A..2, pairs on the diagonal, suited above, offsuit below) (key `hand`: `"AKs"`/`"AKo"`/`"QQ"`); a hand never played has `hands` 0, `winLossInBb`/`allInEvInBb` 0, `bbPer100`/`evBbPer100` `null`; hands without hero cards are left out of it. `points` = cumulative per hand `{handNumber, handId, time, winLossInBb, allInEvInBb, wonWithShowdownInBb, wonWithoutShowdownInBb}`, sampled evenly to at most 1000 (first and last hand kept; `handNumber` is the x axis); `byPosition` in `Position` order / `byMonth` ascending (`"2026-11"`) (keys `position` / `month`). `byStackDepth` in `StackDepth` order (`UNDER_12_BB`, `FROM_12_TO_25_BB`, `FROM_25_TO_40_BB`, `OVER_40_BB`: hero's starting stack / big blind, `< 12`, `< 25`, `< 40`, the rest; key `stackDepth`), only depths with hands. `vsRaise` = the hands where the hero faced exactly one pre-flop raise, by `{stackDepth, decision}` (`FOLD`, `FLAT`, `THREE_BET` — all-in included), ordered by depth then decision, only pairs with hands. Amounts in bb only. No matching hand → 200 with `hands` 0, `bbPer100`/`evBbPer100` `null`, empty `points`/`byPosition`/`byPotType`/`byMonth` and the 169 heatmap cells at 0 |
-| `GET /v1/tournament-results` | tournament results (ROI, ITM) | filters: `realMoney` (default `true`; real money and play money are never mixed; invalid → 400), `from`/`to` (ISO `Instant` on the tournament start, `from` inclusive, `to` exclusive; unparseable → 400). `{tournaments, totalBuyIn, totalPrize, netProfit, roi, itmPercentage, wins, averageNetProfit, points[], byBuyIn[]}` in the buy-in currency. `roi` (%) `null` when the total buy-in is 0 (freerolls); `itmPercentage`/`averageNetProfit` `null` without tournaments. `points` = one per tournament by start time `{tournamentNumber, sessionId, startTime, netProfit, cumulativeNetProfit}`; `byBuyIn` ascending `{buyIn, tournaments, totalPrize, netProfit, roi, itmPercentage, wins, averageNetProfit}`. Spin & Go wins have `prize` 0 (see "Tournament session result") |
-| `GET /v1/hands/{handId}/replay` | visual replay of one hand | `{handId, sessionId, sessionType, time, blindValue, maxSeats, buttonSeat, seats[], streets[], results[]}`. `seats` in seat order `{seat, playerName, position, startingStack, startingStackInBb, cards, hero, dealtIn}`; `streets` reached (`PRE_FLOP`..`RIVER`) `{street, newCards, board, potAtStart, actions[]}`, `actions` in order (antes and blinds included) `{playerName, position, type (ActionType name), amount (raise = "to" amount; `null` for fold/check), amountInBb, allIn, potAfter, stackAfter}` — the client jumps to any step from `potAfter`/`stackAfter`, without poker rules; `results` of the players dealt in `{playerName, position, collected, netProfit, netProfitInBb, cards}`. Amounts in the session's unit. Unknown hand → 404 |
+| `GET /v1/tournament-results` | tournament results (ROI, ITM) | filters: `realMoney` (default `true`; real money and play money are never mixed; invalid → 400), `from`/`to` (ISO `Instant` on the tournament start, `from` inclusive, `to` exclusive; unparseable → 400). `{tournaments, totalBuyIn, totalPrize, netProfit, roi, itmPercentage, wins, averageNetProfit, points[], byBuyIn[]}` in the buy-in currency. `roi` (%) `null` when the total buy-in is 0 (freerolls); `itmPercentage`/`averageNetProfit` `null` without tournaments. `points` = one per tournament by start time `{tournamentNumber, sessionId, sessionExternalId, startTime, netProfit, cumulativeNetProfit}`; `byBuyIn` ascending `{buyIn, tournaments, totalPrize, netProfit, roi, itmPercentage, wins, averageNetProfit}`. Spin & Go wins have `prize` 0 (see "Tournament session result") |
+| `GET /v1/hands/{handId}/replay` | visual replay of one hand | `{handId, sessionId, sessionExternalId, sessionType, time, blindValue, maxSeats, buttonSeat, seats[], streets[], results[]}`. `seats` in seat order `{seat, playerName, position, startingStack, startingStackInBb, cards, hero, dealtIn}`; `streets` reached (`PRE_FLOP`..`RIVER`) `{street, newCards, board, potAtStart, actions[]}`, `actions` in order (antes and blinds included) `{playerName, position, type (ActionType name), amount (raise = "to" amount; `null` for fold/check), amountInBb, allIn, potAfter, stackAfter}` — the client jumps to any step from `potAfter`/`stackAfter`, without poker rules; `results` of the players dealt in `{playerName, position, collected, netProfit, netProfitInBb, cards}`. Amounts in the session's unit. Unknown hand → 404 |
 | `POST /v1/equity` | heads-up equity | JSON `{heroCards, villainCards, board}` (space-separated cards; `board` empty/absent = pre-flop, else 3/4/5 cards). Returns `{heroEquity, villainEquity, tieProbability, totalScenarios}`. Invalid/duplicated cards → 400. Pre-flop is a Monte Carlo estimate |
 
 Dates are returned as UTC `Instant`s (ISO-8601 with `Z`); time-zone conversion is the client's job.
@@ -553,7 +574,7 @@ Naming conventions in this codebase differ slightly from the Spring defaults —
 - **`*Converter` (`AttributeConverter`)** = JPA converters (`@Converter(autoApply = true)`) that persist rich
   value objects as strings (`Board`, `PocketCards`). This keeps the DB schema simple and the domain rich.
 - **`HandState`** = a **mutable** working accumulator (`@Data`) used only during building; it is **not**
-  persisted. `heroName` and `sessionId` are `final` (set in the constructor, already normalized).
+  persisted. `heroName` is `final` (set in the constructor).
   Related state is grouped in **aggregates** (`HeroChips`, `PreFlopContext`, `HeroPreFlopDecisions`, `SummarySeats`):
   public getters, **package-private mutators**. `HandState` is their parent: handlers read through
   `state.getHeroChips()...` but change them only through `HandState` methods named by intent (`heroRaisesTo`,
@@ -751,6 +772,7 @@ Tests live under `src/test/java` mirroring the main package structure. **Match t
 - ❌ Introduce assertion libraries other than AssertJ (no JUnit `assertEquals`, no Hamcrest, no bare `assert`).
 - ❌ Add a dependency that isn't already in `pom.xml` without a clear reason.
 - ❌ Put a central `switch`/`if` over `ActionType` — extend via a new `ActionHandler` + parsing rule instead.
+- ❌ Query hands or sessions without the `userId`, or take it from a request parameter.
 - ❌ Let controllers touch repositories/parser/handlers directly — go through a `*Service`/`*Query`.
 - ❌ Make application services/queries depend on `*.web` DTOs (new code); map in the controller.
 - ❌ Use `double`/`float` for chip amounts, or aggregate cash and tournament amounts together.

@@ -12,7 +12,11 @@ public class PokerSessionService {
 	private final PokerSessionRepository repository;
 
 	public PokerSession save(PokerSession session) {
-		PokerSession merged = repository.findById(session.getSessionId()).map(session::mergeWith).orElse(session);
+		repository.lockUntilTransactionEnds(session.getUserId() + session.getExternalId());
+
+		PokerSession merged = repository.findByUserIdAndExternalId(session.getUserId(), session.getExternalId())
+			.map(session::mergeWith)
+			.orElse(session);
 		return repository.save(merged);
 	}
 

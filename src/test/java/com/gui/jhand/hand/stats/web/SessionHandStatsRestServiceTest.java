@@ -3,13 +3,18 @@ package com.gui.jhand.hand.stats.web;
 import com.gui.jhand.core.exception.ResourceNotFoundException;
 import com.gui.jhand.hand.stats.SessionHandStats;
 import com.gui.jhand.hand.stats.SessionHandStatsQuery;
+import com.gui.jhand.user.CurrentUser;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.UUID;
+
 import static com.gui.jhand.TestBase.valid;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -19,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(SessionHandStatsRestService.class)
 class SessionHandStatsRestServiceTest {
 
-	private static final String SESSION_ID = "HH20260222 Ljuba IV - $0.01-$0.02 - USD No Limit Hold'em";
+	private static final UUID SESSION_ID = UUID.fromString("00000000-0000-0000-0000-00000000000a");
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -27,10 +32,18 @@ class SessionHandStatsRestServiceTest {
 	@MockitoBean
 	private SessionHandStatsQuery query;
 
+	@MockitoBean
+	private CurrentUser currentUser;
+
+	@BeforeEach
+	void setUp() {
+		when(currentUser.getId()).thenReturn(USER_ID);
+	}
+
 	@Test
 	void should_get_session_hand_stats() throws Exception {
 		SessionHandStats stats = valid(SessionHandStats.class);
-		when(query.getStats(SESSION_ID)).thenReturn(stats);
+		when(query.getStats(USER_ID, SESSION_ID)).thenReturn(stats);
 
 		mockMvc.perform(get("/v1/sessions/{sessionId}/hand-stats", SESSION_ID))
 			.andExpect(status().isOk())
@@ -43,12 +56,12 @@ class SessionHandStatsRestServiceTest {
 			.andExpect(jsonPath("$.vpipPercentage").exists())
 			.andExpect(jsonPath("$.bbPer100").exists());
 
-		verify(query).getStats(SESSION_ID);
+		verify(query).getStats(USER_ID, SESSION_ID);
 	}
 
 	@Test
 	void should_return_not_found_when_session_does_not_exist() throws Exception {
-		when(query.getStats(SESSION_ID))
+		when(query.getStats(USER_ID, SESSION_ID))
 			.thenThrow(new ResourceNotFoundException("Session %s not found".formatted(SESSION_ID)));
 
 		mockMvc.perform(get("/v1/sessions/{sessionId}/hand-stats", SESSION_ID))

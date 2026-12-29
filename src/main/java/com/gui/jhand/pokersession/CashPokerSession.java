@@ -23,19 +23,19 @@ public class CashPokerSession extends PokerSession {
 	@Column(precision = 12, scale = 2)
 	private BigDecimal bigBlind;
 
-	private CashPokerSession(String sessionId, Integer handCount, Instant startTime, Instant endTime,
+	private CashPokerSession(SessionIdentity identity, Integer handCount, Instant startTime, Instant endTime,
 			BigDecimal handsNetProfit, BigDecimal bigBlind) {
-		super(sessionId, CASH_GAME, handCount, startTime, endTime, handsNetProfit);
+		super(identity, CASH_GAME, handCount, startTime, endTime, handsNetProfit);
 		this.bigBlind = bigBlind;
 	}
 
-	public static CashPokerSession of(String sessionId, Integer handCount, Instant startTime, Instant endTime,
+	public static CashPokerSession of(SessionIdentity identity, Integer handCount, Instant startTime, Instant endTime,
 			BigDecimal handsNetProfit, BigDecimal bigBlind) {
-		return new CashPokerSession(sessionId, handCount, startTime, endTime, handsNetProfit, bigBlind);
+		return new CashPokerSession(identity, handCount, startTime, endTime, handsNetProfit, bigBlind);
 	}
 
 	@Override
-	protected PokerSession mergeWith(PokerSession previous) {
+	protected PokerSession mergeResultWith(PokerSession previous) {
 		return this;
 	}
 

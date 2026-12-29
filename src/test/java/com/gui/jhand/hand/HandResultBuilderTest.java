@@ -65,7 +65,7 @@ class HandResultBuilderTest {
 		when(equityCalculator.calculate(fromHandHistory("Qd Jh"), fromHandHistory("6s 3h"), new Board(List.of())))
 			.thenReturn(EquityResult.of(3, 1, 0));
 
-		HandResult result = builder.build(parser.parse(hand), hand, "My Session", TOURNAMENT, "GuiRodri2013");
+		HandResult result = builder.build(parser.parse(hand), hand, TOURNAMENT, "GuiRodri2013");
 
 		assertThat(result.getAllInEquity()).isEqualTo(new BigDecimal("0.7500"));
 		assertThat(result.getAllInEvNetProfit()).isEqualTo(ChipsUtils.of("897.50"));
@@ -80,7 +80,7 @@ class HandResultBuilderTest {
 		handActions.add(Action.of(HAND_RANK, SUMMARY, "GuiRodri2013", "a flush", ZERO, "private raw text"));
 		handActions.add(Action.of(HAND_RANK, SUMMARY, "opponent", "a straight", ZERO, "opponent raw text"));
 		handActions.add(Action.of(HAND_RANK, SUMMARY, "GuiRodri2013", "unknown description", ZERO, "unknown raw text"));
-		HandResult result = builder.build(handActions, rawHand, "private file", TOURNAMENT, "GuiRodri2013");
+		HandResult result = builder.build(handActions, rawHand, TOURNAMENT, "GuiRodri2013");
 
 		assertThat(result.getHandRank()).isEqualTo(PAIR);
 		assertThat(output.getOut()).doesNotContain("Hand rank mismatch", "GuiRodri2013", "opponent", "private");
@@ -92,7 +92,7 @@ class HandResultBuilderTest {
 		List<Action> handActions = new ArrayList<>(parser.parse(rawHand));
 		handActions.add(Action.of(HAND_RANK, SUMMARY, "GuiRodri2013", "a flush", ZERO, "raw"));
 
-		assertThatThrownBy(() -> builder.build(handActions, rawHand, "file", TOURNAMENT, "GuiRodri2013"))
+		assertThatThrownBy(() -> builder.build(handActions, rawHand, TOURNAMENT, "GuiRodri2013"))
 			.isInstanceOf(IllegalArgumentException.class)
 			.hasMessage("Unknown card symbol: X");
 	}
@@ -102,16 +102,16 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validWonWithShowdown();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of("259827261990", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771774381),
-				fromHandHistory("Qd Jh"), UTG, PotType.SINGLE_RAISED, ChipsUtils.of(800.0), ChipsUtils.of(2184.0), true,
-				true, true, true, false, false, false, false, false, false, false, false, ChipsUtils.of(970.0),
-				ChipsUtils.of(2490.0), ChipsUtils.of(1520.0), ChipsUtils.of(1.90), null, ChipsUtils.of(1520.0),
-				ChipsUtils.of(1.90), ChipsUtils.of(2490.0), PAIR,
+		HandResult expected = HandResult.of(null, null, null, "259827261990", TOURNAMENT,
+				Instant.ofEpochSecond(1771774381), fromHandHistory("Qd Jh"), UTG, PotType.SINGLE_RAISED,
+				ChipsUtils.of(800.0), ChipsUtils.of(2184.0), true, true, true, true, false, false, false, false, false,
+				false, false, false, ChipsUtils.of(970.0), ChipsUtils.of(2490.0), ChipsUtils.of(1520.0),
+				ChipsUtils.of(1.90), null, ChipsUtils.of(1520.0), ChipsUtils.of(1.90), ChipsUtils.of(2490.0), PAIR,
 				Board.of(Card.fromHandHistory("Jc"), Card.fromHandHistory("6c"), Card.fromHandHistory("2c"),
 						Card.fromHandHistory("8s"), Card.fromHandHistory("As")),
 				hand);
 
-		assertThat(builder.build(actions, hand, "My Session", TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
+		assertThat(builder.build(actions, hand, TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
 	}
 
 	@Test
@@ -119,15 +119,16 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validLostWithShowdown();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of("259827220105", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771774150),
-				fromHandHistory("2h Ac"), MP, PotType.THREE_BET, ChipsUtils.of(600.0), ChipsUtils.of(4889.0), true,
-				true, true, true, false, false, true, false, false, false, false, false, ChipsUtils.of(2555.0), ZERO,
-				ChipsUtils.of(-2555.0), ChipsUtils.of(-4.26), null, ChipsUtils.of(-2555.0), ChipsUtils.of(-4.26),
-				ChipsUtils.of(6210.0), PAIR, Board.of(Card.fromHandHistory("Qs"), Card.fromHandHistory("Jd"),
-						Card.fromHandHistory("9c"), Card.fromHandHistory("6h"), Card.fromHandHistory("9h")),
+		HandResult expected = HandResult.of(null, null, null, "259827220105", TOURNAMENT,
+				Instant.ofEpochSecond(1771774150), fromHandHistory("2h Ac"), MP, PotType.THREE_BET,
+				ChipsUtils.of(600.0), ChipsUtils.of(4889.0), true, true, true, true, false, false, true, false, false,
+				false, false, false, ChipsUtils.of(2555.0), ZERO, ChipsUtils.of(-2555.0), ChipsUtils.of(-4.26), null,
+				ChipsUtils.of(-2555.0), ChipsUtils.of(-4.26), ChipsUtils.of(6210.0), PAIR,
+				Board.of(Card.fromHandHistory("Qs"), Card.fromHandHistory("Jd"), Card.fromHandHistory("9c"),
+						Card.fromHandHistory("6h"), Card.fromHandHistory("9h")),
 				hand);
 
-		assertThat(builder.build(actions, hand, "My Session", TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
+		assertThat(builder.build(actions, hand, TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
 	}
 
 	@Test
@@ -135,21 +136,21 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validWonWithoutShowdown();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of("259827317520", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771774682),
-				fromHandHistory("3d 8c"), BB, PotType.LIMPED, ChipsUtils.of(1200.0), ChipsUtils.of(3508.0), false,
-				false, true, false, false, false, false, false, false, false, false, false, ChipsUtils.of(1275.0),
-				ChipsUtils.of(2550.0), ChipsUtils.of(1275.0), ChipsUtils.of(1.06), null, ChipsUtils.of(1275.0),
-				ChipsUtils.of(1.06), ChipsUtils.of(2550.0), THREE_OF_A_KIND,
+		HandResult expected = HandResult.of(null, null, null, "259827317520", TOURNAMENT,
+				Instant.ofEpochSecond(1771774682), fromHandHistory("3d 8c"), BB, PotType.LIMPED, ChipsUtils.of(1200.0),
+				ChipsUtils.of(3508.0), false, false, true, false, false, false, false, false, false, false, false,
+				false, ChipsUtils.of(1275.0), ChipsUtils.of(2550.0), ChipsUtils.of(1275.0), ChipsUtils.of(1.06), null,
+				ChipsUtils.of(1275.0), ChipsUtils.of(1.06), ChipsUtils.of(2550.0), THREE_OF_A_KIND,
 				Board.of(Card.fromHandHistory("8d"), Card.fromHandHistory("Qd"), Card.fromHandHistory("8h")), hand);
 
-		assertThat(builder.build(actions, hand, "My Session", TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
+		assertThat(builder.build(actions, hand, TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
 	}
 
 	@Test
 	void should_not_see_flop_nor_showdown_when_hero_folds_before_them() {
 		String hand = heroAtMPWith8Players();
 
-		HandResult result = builder.build(parser.parse(hand), hand, "My Session", TOURNAMENT, "GuiRodri2013");
+		HandResult result = builder.build(parser.parse(hand), hand, TOURNAMENT, "GuiRodri2013");
 
 		assertThat(result.isSawFlop()).isFalse();
 		assertThat(result.isWentToShowdown()).isFalse();
@@ -159,7 +160,7 @@ class HandResultBuilderTest {
 	void should_not_three_bet_when_folding_to_an_open_raise_out_of_the_blinds() {
 		String hand = heroAtMPWith8Players();
 
-		HandResult result = builder.build(parser.parse(hand), hand, "My Session", TOURNAMENT, "GuiRodri2013");
+		HandResult result = builder.build(parser.parse(hand), hand, TOURNAMENT, "GuiRodri2013");
 
 		assertThat(result.isThreeBetOpportunity()).isTrue();
 		assertThat(result.isThreeBet()).isFalse();
@@ -170,7 +171,7 @@ class HandResultBuilderTest {
 	void should_attempt_a_steal_when_raising_first_in_from_the_small_blind() {
 		String hand = heroAtSB();
 
-		HandResult result = builder.build(parser.parse(hand), hand, "My Session", TOURNAMENT, "GuiRodri2013");
+		HandResult result = builder.build(parser.parse(hand), hand, TOURNAMENT, "GuiRodri2013");
 
 		assertThat(result.isStealOpportunity()).isTrue();
 		assertThat(result.isStealAttempt()).isTrue();
@@ -180,7 +181,7 @@ class HandResultBuilderTest {
 	void should_not_attempt_a_steal_when_folding_first_in_from_the_small_blind() {
 		String hand = cashWithPlayerSittingOut();
 
-		HandResult result = builder.build(parser.parse(hand), hand, "My Session", CASH_GAME, "GuiRodri2013");
+		HandResult result = builder.build(parser.parse(hand), hand, CASH_GAME, "GuiRodri2013");
 
 		assertThat(result.isStealOpportunity()).isTrue();
 		assertThat(result.isStealAttempt()).isFalse();
@@ -190,7 +191,7 @@ class HandResultBuilderTest {
 	void should_face_a_steal_in_the_big_blind_against_the_button() {
 		String hand = heroWinsTournament();
 
-		HandResult result = builder.build(parser.parse(hand), hand, "My Session", TOURNAMENT, "GuiRodri2013");
+		HandResult result = builder.build(parser.parse(hand), hand, TOURNAMENT, "GuiRodri2013");
 
 		assertThat(result.isFacedSteal()).isTrue();
 		assertThat(result.isFoldedToSteal()).isFalse();
@@ -201,7 +202,7 @@ class HandResultBuilderTest {
 	void should_build_a_walk_when_everyone_folds_to_the_big_blind() {
 		String hand = heroAtBtn();
 
-		HandResult result = builder.build(parser.parse(hand), hand, "My Session", TOURNAMENT, "GuiRodri2013");
+		HandResult result = builder.build(parser.parse(hand), hand, TOURNAMENT, "GuiRodri2013");
 
 		assertThat(result.getPotType()).isEqualTo(PotType.WALK);
 	}
@@ -209,7 +210,7 @@ class HandResultBuilderTest {
 	@Test
 	void should_assign_hand_rank_without_board_cards() {
 		String hand = validWonWithShowdown().replace("Board [Jc 6c 2c 8s As]", "");
-		HandResult result = builder.build(parser.parse(hand), null, "My Session", TOURNAMENT, "GuiRodri2013");
+		HandResult result = builder.build(parser.parse(hand), null, TOURNAMENT, "GuiRodri2013");
 		assertThat(result.getHandRank()).isEqualTo(HIGH_CARD);
 		assertThat(result.getBoard()).isNull();
 	}
@@ -217,7 +218,7 @@ class HandResultBuilderTest {
 	@Test
 	void should_throw_illegal_argument_exception_when_evaluating_a_card_that_does_not_exist() {
 		String hand = validWonWithShowdown().replace("Board [Jc 6c 2c 8s As]", "Board [Jc 6c Xx 8s As]");
-		assertThatThrownBy(() -> builder.build(parser.parse(hand), null, "My Session", TOURNAMENT, "GuiRodri2013"))
+		assertThatThrownBy(() -> builder.build(parser.parse(hand), null, TOURNAMENT, "GuiRodri2013"))
 			.isInstanceOf(IllegalArgumentException.class)
 			.hasMessage("Unknown card symbol: X");
 	}
@@ -227,16 +228,16 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validWithSidePot();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of("259859276702", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771975039),
-				fromHandHistory("Ad Ac"), UTG, PotType.FOUR_BET_PLUS, ChipsUtils.of(20.0), ChipsUtils.of(1497.0), true,
-				true, true, true, false, false, false, false, false, false, false, false, ChipsUtils.of(1494.0),
-				ChipsUtils.of(2263.0), ChipsUtils.of(769.0), ChipsUtils.of(38.45), null, ChipsUtils.of(769.0),
-				ChipsUtils.of(38.45), ChipsUtils.of(4487.0), PAIR,
+		HandResult expected = HandResult.of(null, null, null, "259859276702", TOURNAMENT,
+				Instant.ofEpochSecond(1771975039), fromHandHistory("Ad Ac"), UTG, PotType.FOUR_BET_PLUS,
+				ChipsUtils.of(20.0), ChipsUtils.of(1497.0), true, true, true, true, false, false, false, false, false,
+				false, false, false, ChipsUtils.of(1494.0), ChipsUtils.of(2263.0), ChipsUtils.of(769.0),
+				ChipsUtils.of(38.45), null, ChipsUtils.of(769.0), ChipsUtils.of(38.45), ChipsUtils.of(4487.0), PAIR,
 				Board.of(Card.fromHandHistory("Td"), Card.fromHandHistory("7d"), Card.fromHandHistory("9d"),
 						Card.fromHandHistory("2c"), Card.fromHandHistory("3h")),
 				hand);
 
-		assertThat(builder.build(actions, hand, "My Session", TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
+		assertThat(builder.build(actions, hand, TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
 	}
 
 	@Test
@@ -244,16 +245,16 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validWithSidePotAndMultipleWinners();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of("259859212603", "My Session", TOURNAMENT, Instant.ofEpochSecond(1771974739),
-				fromHandHistory("Jc Qc"), SB, PotType.SINGLE_RAISED, ChipsUtils.of(50.0), ChipsUtils.of(950.0), true,
-				false, true, true, true, false, false, false, false, false, true, false, ChipsUtils.of(950.0),
-				ChipsUtils.of(2850.0), ChipsUtils.of(1900.0), ChipsUtils.of(38.0), null, ChipsUtils.of(1900.0),
-				ChipsUtils.of(38.0), ChipsUtils.of(3050.0), STRAIGHT,
+		HandResult expected = HandResult.of(null, null, null, "259859212603", TOURNAMENT,
+				Instant.ofEpochSecond(1771974739), fromHandHistory("Jc Qc"), SB, PotType.SINGLE_RAISED,
+				ChipsUtils.of(50.0), ChipsUtils.of(950.0), true, false, true, true, true, false, false, false, false,
+				false, true, false, ChipsUtils.of(950.0), ChipsUtils.of(2850.0), ChipsUtils.of(1900.0),
+				ChipsUtils.of(38.0), null, ChipsUtils.of(1900.0), ChipsUtils.of(38.0), ChipsUtils.of(3050.0), STRAIGHT,
 				Board.of(Card.fromHandHistory("3d"), Card.fromHandHistory("2c"), Card.fromHandHistory("As"),
 						Card.fromHandHistory("Kh"), Card.fromHandHistory("Th")),
 				hand);
 
-		assertThat(builder.build(actions, hand, "My Session", TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
+		assertThat(builder.build(actions, hand, TOURNAMENT, "GuiRodri2013")).isEqualTo(expected);
 	}
 
 	@Test
@@ -261,7 +262,7 @@ class HandResultBuilderTest {
 		String rawHand = heroWithShortBigBlind();
 		actions = parser.parse(rawHand);
 
-		HandResult result = builder.build(actions, rawHand, "My Session", TOURNAMENT, "GuiRodri2013");
+		HandResult result = builder.build(actions, rawHand, TOURNAMENT, "GuiRodri2013");
 
 		assertThat(result.getBlindValue()).isEqualTo(ChipsUtils.of(60.0));
 		assertThat(result.getTotalInvested()).isEqualTo(ChipsUtils.of(25.0));
@@ -275,7 +276,7 @@ class HandResultBuilderTest {
 	void should_build_with_hero_starting_stack() {
 		actions = parser.parse(heroAtSB());
 
-		assertThat(builder.build(actions, null, "My Session", TOURNAMENT, "GuiRodri2013").getStartingStack())
+		assertThat(builder.build(actions, null, TOURNAMENT, "GuiRodri2013").getStartingStack())
 			.isEqualTo(ChipsUtils.of(1288.0));
 	}
 
@@ -283,50 +284,49 @@ class HandResultBuilderTest {
 	void should_build_with_given_session_type() {
 		actions = parser.parse(heroAtBtn());
 
-		assertThat(builder.build(actions, null, "My Session", CASH_GAME, "GuiRodri2013").getSessionType())
-			.isEqualTo(CASH_GAME);
+		assertThat(builder.build(actions, null, CASH_GAME, "GuiRodri2013").getSessionType()).isEqualTo(CASH_GAME);
 	}
 
 	@Test
 	void should_build_with_btn_position() {
 		actions = parser.parse(heroAtBtn());
 
-		assertThat(builder.build(actions, null, "My Session", TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(BTN);
+		assertThat(builder.build(actions, null, TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(BTN);
 	}
 
 	@Test
 	void should_build_with_sb_position() {
 		actions = parser.parse(heroAtSB());
 
-		assertThat(builder.build(actions, null, "My Session", TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(SB);
+		assertThat(builder.build(actions, null, TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(SB);
 	}
 
 	@Test
 	void should_build_with_bb_position() {
 		actions = parser.parse(heroAtBB());
 
-		assertThat(builder.build(actions, null, "My Session", TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(BB);
+		assertThat(builder.build(actions, null, TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(BB);
 	}
 
 	@Test
 	void should_build_with_utg_position() {
 		actions = parser.parse(heroAtUTG());
 
-		assertThat(builder.build(actions, null, "My Session", TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(UTG);
+		assertThat(builder.build(actions, null, TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(UTG);
 	}
 
 	@Test
 	void should_build_with_mp_position() {
 		actions = parser.parse(heroAtMP());
 
-		assertThat(builder.build(actions, null, "My Session", TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(MP);
+		assertThat(builder.build(actions, null, TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(MP);
 	}
 
 	@Test
 	void should_build_with_co_position() {
 		actions = parser.parse(heroAtCO());
 
-		assertThat(builder.build(actions, null, "My Session", TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(CO);
+		assertThat(builder.build(actions, null, TOURNAMENT, "GuiRodri2013").getPosition()).isEqualTo(CO);
 	}
 
 }

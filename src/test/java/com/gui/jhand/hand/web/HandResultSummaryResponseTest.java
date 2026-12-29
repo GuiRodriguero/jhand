@@ -18,24 +18,24 @@ class HandResultSummaryResponseTest {
 
 	@Test
 	void should_instantiate() {
-		assertThat(HandResultSummaryResponse.of(entity)).isEqualTo(
-				new HandResultSummaryResponse(entity.getHandId(), entity.getSessionId(), entity.getPosition().name(),
-						entity.getHeroCards().toString(), entity.getBoard().toString(), entity.getHandRank().name(),
-						entity.getNetProfit(), entity.getNetProfitInBb(), entity.getTotalPot(), entity.getTime()));
+		assertThat(HandResultSummaryResponse.of(entity)).isEqualTo(new HandResultSummaryResponse(entity.getHandId(),
+				entity.getSession().getId(), entity.getSession().getExternalId(), entity.getPosition().name(),
+				entity.getHeroCards().toString(), entity.getBoard().toString(), entity.getHandRank().name(),
+				entity.getNetProfit(), entity.getNetProfitInBb(), entity.getTotalPot(), entity.getTime()));
 	}
 
 	@Test
 	void should_instantiate_with_null_values() {
 		HandResult nullableValuesHandResult = HandResult.builder()
 			.handId(entity.getHandId())
-			.sessionId(entity.getSessionId())
+			.session(entity.getSession())
 			.netProfit(entity.getNetProfit())
 			.time(entity.getTime())
 			.build();
 
-		assertThat(HandResultSummaryResponse.of(nullableValuesHandResult))
-			.isEqualTo(new HandResultSummaryResponse(entity.getHandId(), entity.getSessionId(), null, null, null, null,
-					entity.getNetProfit(), null, null, entity.getTime()));
+		assertThat(HandResultSummaryResponse.of(nullableValuesHandResult)).isEqualTo(new HandResultSummaryResponse(
+				entity.getHandId(), entity.getSession().getId(), entity.getSession().getExternalId(), null, null, null,
+				null, entity.getNetProfit(), null, null, entity.getTime()));
 	}
 
 }

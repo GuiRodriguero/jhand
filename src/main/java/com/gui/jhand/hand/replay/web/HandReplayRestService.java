@@ -1,6 +1,7 @@
 package com.gui.jhand.hand.replay.web;
 
 import com.gui.jhand.hand.replay.HandReplayQuery;
+import com.gui.jhand.user.CurrentUser;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,9 +16,11 @@ class HandReplayRestService {
 
 	private final HandReplayQuery query;
 
+	private final CurrentUser currentUser;
+
 	@GetMapping("/{handId}/replay")
 	public ResponseEntity<HandReplayResponse> getReplay(@PathVariable String handId) {
-		return ResponseEntity.ok(HandReplayResponse.of(query.getReplay(handId)));
+		return ResponseEntity.ok(HandReplayResponse.of(query.getReplay(currentUser.getId(), handId)));
 	}
 
 }

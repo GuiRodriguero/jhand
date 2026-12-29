@@ -27,7 +27,7 @@ class AllInEvResolverTest extends TestBase {
 	@Override
 	public void init() {
 		resolver = new AllInEvResolver(equityCalculator);
-		state = new HandState("hero", "My Session");
+		state = new HandState("hero");
 		state.setHeroCards(PocketCards.fromHandHistory("As Ad"));
 		state.setBoard(Board.fromString("2c 7d 9h Ks 3s"));
 		state.addSummaryLine("hero", "seat 1: hero showed [as ad] and won (100)");

@@ -24,8 +24,6 @@ public class HandState {
 
 	private String handId;
 
-	private final String sessionId;
-
 	private Instant time;
 
 	private PocketCards heroCards;
@@ -54,9 +52,8 @@ public class HandState {
 
 	private final SummarySeats summarySeats = new SummarySeats();
 
-	public HandState(String heroName, String sessionId) {
+	public HandState(String heroName) {
 		this.heroName = heroName;
-		this.sessionId = sessionId;
 	}
 
 	public void updateCurrentStreet(ActionStreet street) {

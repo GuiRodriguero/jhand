@@ -2,20 +2,20 @@ package com.gui.jhand.hand;
 
 import com.gui.jhand.action.Action;
 import com.gui.jhand.parser.PokerStarsParser;
+import com.gui.jhand.pokersession.PokerSession;
 import com.gui.jhand.pokersession.PokerSessionService;
+import com.gui.jhand.pokersession.SessionIdentity;
 import com.gui.jhand.pokersession.SessionType;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
-import static com.gui.jhand.pokersession.PokerSessionUtils.normalizeSessionId;
+import static com.gui.jhand.pokersession.PokerSessionUtils.normalizeExternalId;
 import static com.gui.jhand.pokersession.SessionType.fromFileName;
+import static java.util.stream.Collectors.toMap;
 
 @Service
 @AllArgsConstructor
@@ -30,27 +30,41 @@ public class HandImportService {
 
 	private final PokerStarsParser parser = new PokerStarsParser();
 
-	public void saveAllHandResultsFromFile(String fileContent, String fileName, String heroName) {
+	public void saveAllHandResultsFromFile(UUID userId, String fileContent, String fileName, String heroName) {
 		SessionType sessionType = fromFileName(fileName);
-		String sessionId = normalizeSessionId(fileName, sessionType);
+		SessionIdentity identity = new SessionIdentity(userId, normalizeExternalId(fileName, sessionType), heroName);
 		SessionCollector sessionCollector = SessionCollector.of(sessionType, heroName);
 		List<HandResult> processedHands = new ArrayList<>();
 
 		for (String rawHand : splitHands(fileContent)) {
 			List<Action> actions = parser.parse(rawHand);
-			HandResult result = builder.build(actions, rawHand, sessionId, sessionType, heroName);
+			HandResult result = builder.build(actions, rawHand, sessionType, heroName);
 
 			processedHands.add(result);
 			sessionCollector.accept(actions, result);
 		}
 
 		if (!processedHands.isEmpty()) {
-			repository.saveAll(processedHands);
+			PokerSession session = pokerSessionService
+				.save(sessionCollector.toSession(identity, processedHands.size(), null, null));
+			saveHands(processedHands, session);
+
+			UUID sessionId = session.getId();
 			pokerSessionService
-				.save(sessionCollector.toSession(sessionId, Math.toIntExact(repository.countBySessionId(sessionId)),
+				.save(sessionCollector.toSession(identity, Math.toIntExact(repository.countBySessionId(sessionId)),
 						handTime(repository.findFirstBySessionIdOrderByTimeAsc(sessionId)),
 						handTime(repository.findFirstBySessionIdOrderByTimeDesc(sessionId))));
 		}
+	}
+
+	private void saveHands(List<HandResult> hands, PokerSession session) {
+		List<String> handIds = hands.stream().map(HandResult::getHandId).toList();
+		Map<String, UUID> storedIds = repository.findAllByUserIdAndHandIdIn(session.getUserId(), handIds)
+			.stream()
+			.collect(toMap(HandResult::getHandId, HandResult::getId));
+
+		repository
+			.saveAll(hands.stream().map(hand -> hand.storedIn(session, storedIds.get(hand.getHandId()))).toList());
 	}
 
 	private static Instant handTime(Optional<HandResult> hand) {

@@ -12,9 +12,11 @@ import com.gui.jhand.pokersession.SessionType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
-public record HandReplay(String handId, String sessionId, SessionType sessionType, Instant time, BigDecimal blindValue,
-		Integer maxSeats, Integer buttonSeat, List<Seat> seats, List<Street> streets, List<Result> results) {
+public record HandReplay(String handId, UUID sessionId, String sessionExternalId, SessionType sessionType, Instant time,
+		BigDecimal blindValue, Integer maxSeats, Integer buttonSeat, List<Seat> seats, List<Street> streets,
+		List<Result> results) {
 
 	public HandReplay {
 		seats = List.copyOf(seats);

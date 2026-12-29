@@ -6,6 +6,7 @@ import com.gui.jhand.pokersession.TournamentPokerSession;
 import org.junit.jupiter.api.Test;
 
 import static com.gui.jhand.TestBase.valid;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -27,9 +28,9 @@ class PokerSessionResponseTest {
 
 	@Test
 	void should_throw_for_unsupported_session_type() {
-		PokerSession entity = new PokerSession() {
+		PokerSession entity = new PokerSession(identity("My Session"), null, 0, null, null, null) {
 			@Override
-			protected PokerSession mergeWith(PokerSession previous) {
+			protected PokerSession mergeResultWith(PokerSession previous) {
 				return this;
 			}
 		};

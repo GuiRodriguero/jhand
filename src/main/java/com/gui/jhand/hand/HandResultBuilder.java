@@ -19,8 +19,8 @@ class HandResultBuilder {
 
 	private final AllInEvResolver allInEvResolver;
 
-	HandResult build(List<Action> actions, String rawHand, String sessionId, SessionType sessionType, String heroName) {
-		HandState state = new HandState(heroName, sessionId);
+	HandResult build(List<Action> actions, String rawHand, SessionType sessionType, String heroName) {
+		HandState state = new HandState(heroName);
 
 		for (Action action : actions) {
 			if (action.getStreet() != state.getCurrentStreet()) {
@@ -35,7 +35,6 @@ class HandResultBuilder {
 
 		return HandResult.builder()
 			.handId(state.getHandId())
-			.sessionId(state.getSessionId())
 			.sessionType(sessionType)
 			.time(state.getTime())
 			.heroCards(state.getHeroCards())

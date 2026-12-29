@@ -12,7 +12,9 @@ import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static com.gui.jhand.pokersession.SessionType.CASH_GAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -20,6 +22,8 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 
 class PokerSessionQueryTest extends TestBase {
+
+	private static final UUID UNKNOWN_ID = UUID.fromString("00000000-0000-0000-0000-00000000dead");
 
 	@Mock
 	private PokerSessionRepository repository;
@@ -39,48 +43,48 @@ class PokerSessionQueryTest extends TestBase {
 
 	@Test
 	void should_find_all_sessions_when_type_is_absent() {
-		when(repository.findAll(pageable)).thenReturn(page);
+		when(repository.findAllByUserId(USER_ID, pageable)).thenReturn(page);
 
-		assertThat(query.findAllSessions(null, pageable)).isEqualTo(page);
+		assertThat(query.findAllSessions(USER_ID, null, pageable)).isEqualTo(page);
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findAll(pageable);
+		inOrder.verify(repository).findAllByUserId(USER_ID, pageable);
 		inOrder.verifyNoMoreInteractions();
 	}
 
 	@Test
 	void should_find_sessions_by_type() {
 		page = new PageImpl<>(List.of(valid(CashPokerSession.class)), pageable, 1);
-		when(repository.findAllByType(CASH_GAME, pageable)).thenReturn(page);
+		when(repository.findAllByUserIdAndType(USER_ID, CASH_GAME, pageable)).thenReturn(page);
 
-		assertThat(query.findAllSessions(CASH_GAME, pageable)).isEqualTo(page);
+		assertThat(query.findAllSessions(USER_ID, CASH_GAME, pageable)).isEqualTo(page);
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findAllByType(CASH_GAME, pageable);
+		inOrder.verify(repository).findAllByUserIdAndType(USER_ID, CASH_GAME, pageable);
 		inOrder.verifyNoMoreInteractions();
 	}
 
 	@Test
 	void should_find_session_by_id() {
 		PokerSession session = valid(TournamentPokerSession.class);
-		when(repository.findById(session.getSessionId())).thenReturn(Optional.of(session));
+		when(repository.findByUserIdAndId(USER_ID, session.getId())).thenReturn(Optional.of(session));
 
-		assertThat(query.findById(session.getSessionId())).isEqualTo(session);
+		assertThat(query.findById(USER_ID, session.getId())).isEqualTo(session);
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findById(session.getSessionId());
+		inOrder.verify(repository).findByUserIdAndId(USER_ID, session.getId());
 		inOrder.verifyNoMoreInteractions();
 	}
 
 	@Test
 	void should_throw_not_found_exception_when_session_does_not_exist() {
-		when(repository.findById("Unknown")).thenReturn(Optional.empty());
+		when(repository.findByUserIdAndId(USER_ID, UNKNOWN_ID)).thenReturn(Optional.empty());
 
-		assertThatThrownBy(() -> query.findById("Unknown")).isInstanceOf(ResourceNotFoundException.class)
-			.hasMessage("Session Unknown not found");
+		assertThatThrownBy(() -> query.findById(USER_ID, UNKNOWN_ID)).isInstanceOf(ResourceNotFoundException.class)
+			.hasMessage("Session %s not found".formatted(UNKNOWN_ID));
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findById("Unknown");
+		inOrder.verify(repository).findByUserIdAndId(USER_ID, UNKNOWN_ID);
 		inOrder.verifyNoMoreInteractions();
 	}
 

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 import static com.gui.jhand.hand.HandResultSpecification.withCriteria;
 import static com.gui.jhand.hand.HandResultSpecification.withFilters;
@@ -23,21 +24,21 @@ public class HandResultQuery {
 
 	private final HandResultRepository repository;
 
-	public Page<HandResult> getHandsPaginated(HandResultFilter filter, Pageable pageable) {
-		return repository.findAll(withFilters(filter), pageable);
+	public Page<HandResult> getHandsPaginated(UUID userId, HandResultFilter filter, Pageable pageable) {
+		return repository.findAll(withFilters(userId, filter), pageable);
 	}
 
-	public List<HandResult> findAllBySessionId(String sessionId) {
-		return repository.findAllBySessionIdOrderByTimeAscHandIdAsc(sessionId);
+	public List<HandResult> findAllBySessionId(UUID userId, UUID sessionId) {
+		return repository.findAllByUserIdAndSessionIdOrderByTimeAscHandIdAsc(userId, sessionId);
 	}
 
-	public List<HandOutcome> findAllOutcomes(HandResultCriteria criteria) {
-		return repository.findBy(withCriteria(criteria),
+	public List<HandOutcome> findAllOutcomes(UUID userId, HandResultCriteria criteria) {
+		return repository.findBy(withCriteria(userId, criteria),
 				query -> query.as(HandOutcome.class).sortBy(BY_TIME_AND_HAND_ID).all());
 	}
 
-	public HandResult findById(String handId) {
-		return repository.findById(handId)
+	public HandResult findByHandId(UUID userId, String handId) {
+		return repository.findByUserIdAndHandId(userId, handId)
 			.orElseThrow(() -> new ResourceNotFoundException("Hand %s not found".formatted(handId)));
 	}
 

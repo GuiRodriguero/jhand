@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZoneId;
+import java.util.UUID;
 
 @Service
 @AllArgsConstructor
@@ -15,8 +16,8 @@ public class ResultsReportQuery {
 
 	private final HandResultQuery handResultQuery;
 
-	public ResultsReport getReport(HandResultCriteria criteria, ZoneId zone) {
-		return ResultsReport.of(handResultQuery.findAllOutcomes(criteria), zone);
+	public ResultsReport getReport(UUID userId, HandResultCriteria criteria, ZoneId zone) {
+		return ResultsReport.of(handResultQuery.findAllOutcomes(userId, criteria), zone);
 	}
 
 }

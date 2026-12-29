@@ -10,6 +10,8 @@ import org.springframework.data.jpa.domain.Specification;
 import java.time.Instant;
 import java.util.List;
 
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -30,11 +32,11 @@ class TournamentResultsQueryTest extends TestBase {
 	@Test
 	void should_build_the_report_from_the_matching_tournaments_ordered_by_start_time() {
 		Instant start = Instant.parse("2026-11-04T20:00:00Z");
-		List<TournamentPokerSession> tournaments = List.of(TournamentPokerSession.of("T1", 50, start,
+		List<TournamentPokerSession> tournaments = List.of(TournamentPokerSession.of(identity("T1"), 50, start,
 				start.plusSeconds(3600), new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(3.70), 2, true)));
 		when(repository.findAll(any(Specification.class), any(Sort.class))).thenReturn(tournaments);
 
-		assertThat(query.getReport(new TournamentResultsCriteria(true, null, null)))
+		assertThat(query.getReport(USER_ID, new TournamentResultsCriteria(true, null, null)))
 			.isEqualTo(TournamentResultsReport.of(tournaments));
 
 		verify(repository).findAll(any(Specification.class), any(Sort.class));

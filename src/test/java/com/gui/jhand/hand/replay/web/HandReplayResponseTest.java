@@ -20,11 +20,12 @@ class HandReplayResponseTest {
 
 		HandReplayResponse response = HandReplayResponse.of(replay);
 
-		assertThat(response).isEqualTo(new HandReplayResponse(replay.handId(), replay.sessionId(),
-				replay.sessionType().name(), replay.time(), replay.blindValue(), replay.maxSeats(), replay.buttonSeat(),
-				replay.seats().stream().map(HandReplayResponseTest::seat).toList(),
-				replay.streets().stream().map(HandReplayResponseTest::street).toList(),
-				replay.results().stream().map(HandReplayResponseTest::result).toList()));
+		assertThat(response)
+			.isEqualTo(new HandReplayResponse(replay.handId(), replay.sessionId(), replay.sessionExternalId(),
+					replay.sessionType().name(), replay.time(), replay.blindValue(), replay.maxSeats(),
+					replay.buttonSeat(), replay.seats().stream().map(HandReplayResponseTest::seat).toList(),
+					replay.streets().stream().map(HandReplayResponseTest::street).toList(),
+					replay.results().stream().map(HandReplayResponseTest::result).toList()));
 	}
 
 	private static SeatResponse seat(HandReplay.Seat seat) {

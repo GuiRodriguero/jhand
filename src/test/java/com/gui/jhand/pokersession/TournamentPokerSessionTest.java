@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 
 import static com.gui.jhand.TestBase.valid;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.identity;
 import static com.gui.jhand.pokersession.SessionType.TOURNAMENT;
 import static com.gui.jhand.pokersession.TournamentOutcome.WINNER;
 import static com.gui.jhand.pokersession.TournamentResult.UNKNOWN_FINISH_POSITION;
@@ -21,9 +22,10 @@ class TournamentPokerSessionTest {
 	void should_create_finished_tournament_with_prize_minus_buy_in() {
 		TournamentResult result = new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true);
 
-		TournamentPokerSession session = TournamentPokerSession.of("My Tournament", 42, START_TIME, END_TIME, result);
+		TournamentPokerSession session = TournamentPokerSession.of(identity("My Tournament"), 42, START_TIME, END_TIME,
+				result);
 
-		assertThat(session.getSessionId()).isEqualTo("My Tournament");
+		assertThat(session.getIdentity()).isEqualTo(identity("My Tournament"));
 		assertThat(session.getType()).isEqualTo(TOURNAMENT);
 		assertThat(session.getHandCount()).isEqualTo(42);
 		assertThat(session.getStartTime()).isEqualTo(START_TIME);
@@ -38,18 +40,18 @@ class TournamentPokerSessionTest {
 
 	@Test
 	void should_merge_the_result_of_the_previous_tournament_session() {
-		TournamentPokerSession previous = TournamentPokerSession.of("T1", 80, START_TIME, END_TIME,
+		TournamentPokerSession previous = TournamentPokerSession.of(identity("T1"), 80, START_TIME, END_TIME,
 				new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true));
-		TournamentPokerSession session = TournamentPokerSession.of("T1", 120, START_TIME, END_TIME,
+		TournamentPokerSession session = TournamentPokerSession.of(identity("T1"), 120, START_TIME, END_TIME,
 				new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(0), UNKNOWN_FINISH_POSITION, true));
 
-		assertThat(session.mergeWith(previous)).isEqualTo(TournamentPokerSession.of("T1", 120, START_TIME, END_TIME,
-				new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true)));
+		assertThat(session.mergeWith(previous)).isEqualTo(TournamentPokerSession.of(identity("T1"), 120, START_TIME,
+				END_TIME, new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true)));
 	}
 
 	@Test
 	void should_ignore_a_previous_session_that_is_not_a_tournament() {
-		TournamentPokerSession session = TournamentPokerSession.of("T1", 120, START_TIME, END_TIME,
+		TournamentPokerSession session = TournamentPokerSession.of(identity("T1"), 120, START_TIME, END_TIME,
 				new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(0), UNKNOWN_FINISH_POSITION, true));
 
 		assertThat(session.mergeWith(valid(CashPokerSession.class))).isSameAs(session);

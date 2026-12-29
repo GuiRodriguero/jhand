@@ -52,10 +52,11 @@ class ReplayStateTest extends TestBase {
 		HandReplay replay = replay(info(TABLE_SIZE, PRE_FLOP, "6"), info(BUTTON_SEAT, PRE_FLOP, "3"));
 
 		assertThat(replay)
-			.extracting(HandReplay::handId, HandReplay::sessionId, HandReplay::sessionType, HandReplay::time,
-					HandReplay::blindValue, HandReplay::maxSeats, HandReplay::buttonSeat)
-			.containsExactly(hand.getHandId(), hand.getSessionId(), hand.getSessionType(), hand.getTime(), BLIND_VALUE,
-					6, 3);
+			.extracting(HandReplay::handId, HandReplay::sessionId, HandReplay::sessionExternalId,
+					HandReplay::sessionType, HandReplay::time, HandReplay::blindValue, HandReplay::maxSeats,
+					HandReplay::buttonSeat)
+			.containsExactly(hand.getHandId(), hand.getSession().getId(), hand.getSession().getExternalId(),
+					hand.getSessionType(), hand.getTime(), BLIND_VALUE, 6, 3);
 	}
 
 	@Test

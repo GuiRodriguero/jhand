@@ -6,9 +6,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
-public record HandReplayResponse(String handId, String sessionId, String sessionType, Instant time,
-		BigDecimal blindValue, Integer maxSeats, Integer buttonSeat, List<SeatResponse> seats,
+public record HandReplayResponse(String handId, UUID sessionId, String sessionExternalId, String sessionType,
+		Instant time, BigDecimal blindValue, Integer maxSeats, Integer buttonSeat, List<SeatResponse> seats,
 		List<StreetResponse> streets, List<ResultResponse> results) {
 
 	public record SeatResponse(int seat, String playerName, String position, BigDecimal startingStack,
@@ -55,9 +56,9 @@ public record HandReplayResponse(String handId, String sessionId, String session
 	}
 
 	static HandReplayResponse of(HandReplay replay) {
-		return new HandReplayResponse(replay.handId(), replay.sessionId(), Objects.toString(replay.sessionType(), null),
-				replay.time(), replay.blindValue(), replay.maxSeats(), replay.buttonSeat(),
-				replay.seats().stream().map(SeatResponse::of).toList(),
+		return new HandReplayResponse(replay.handId(), replay.sessionId(), replay.sessionExternalId(),
+				Objects.toString(replay.sessionType(), null), replay.time(), replay.blindValue(), replay.maxSeats(),
+				replay.buttonSeat(), replay.seats().stream().map(SeatResponse::of).toList(),
 				replay.streets().stream().map(StreetResponse::of).toList(),
 				replay.results().stream().map(ResultResponse::of).toList());
 	}

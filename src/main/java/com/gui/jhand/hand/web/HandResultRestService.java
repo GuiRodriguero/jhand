@@ -1,6 +1,7 @@
 package com.gui.jhand.hand.web;
 
 import com.gui.jhand.hand.HandResultQuery;
+import com.gui.jhand.user.CurrentUser;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,10 +21,13 @@ class HandResultRestService {
 
 	private final HandResultQuery query;
 
+	private final CurrentUser currentUser;
+
 	@GetMapping
 	public ResponseEntity<Page<HandResultSummaryResponse>> getHands(@ModelAttribute HandResultFilter filter,
 			@PageableDefault(size = 20, sort = "time", direction = DESC) Pageable pageable) {
-		return ResponseEntity.ok(query.getHandsPaginated(filter, pageable).map(HandResultSummaryResponse::of));
+		return ResponseEntity
+			.ok(query.getHandsPaginated(currentUser.getId(), filter, pageable).map(HandResultSummaryResponse::of));
 	}
 
 }

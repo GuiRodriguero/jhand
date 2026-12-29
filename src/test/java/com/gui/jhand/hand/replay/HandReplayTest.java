@@ -35,8 +35,8 @@ class HandReplayTest {
 
 		HandReplay replay = HandReplay.of(hand, parser.parse(heroAtBB()));
 
-		assertThat(replay).isEqualTo(new HandReplay(hand.getHandId(), hand.getSessionId(), hand.getSessionType(),
-				hand.getTime(), ChipsUtils.of("60"), 4, 2,
+		assertThat(replay).isEqualTo(new HandReplay(hand.getHandId(), hand.getSession().getId(),
+				hand.getSession().getExternalId(), hand.getSessionType(), hand.getTime(), ChipsUtils.of("60"), 4, 2,
 				List.of(new Seat(1, HERO, BB, chips("2870"), chips("47.83"), fromHandHistory("9c 2c"), true, true),
 						new Seat(2, "villain1", BTN, chips("1130"), chips("18.83"), null, false, true)),
 				List.of(new Street(PRE_FLOP, null, null, chips("0"),

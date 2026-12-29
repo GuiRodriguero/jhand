@@ -19,6 +19,7 @@ import java.util.List;
 import static com.gui.jhand.hand.HandResultTemplateLoader.handWithNetProfitAt;
 import static com.gui.jhand.hand.HandTemplateLoader.heroWinsTournament;
 import static com.gui.jhand.hand.HandTemplateLoader.heroWithShortBigBlind;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.identity;
 import static com.gui.jhand.pokersession.TournamentResult.UNKNOWN_FINISH_POSITION;
 import static java.math.BigDecimal.ZERO;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -134,9 +135,9 @@ class TournamentSessionCollectorTest {
 		Instant endTime = startTime.plusSeconds(60);
 		acceptHand(heroWinsTournament());
 
-		PokerSession session = collector.toSession("My Tournament", 1, startTime, endTime);
+		PokerSession session = collector.toSession(identity("My Tournament"), 1, startTime, endTime);
 
-		assertThat(session).isEqualTo(TournamentPokerSession.of("My Tournament", 1, startTime, endTime,
+		assertThat(session).isEqualTo(TournamentPokerSession.of(identity("My Tournament"), 1, startTime, endTime,
 				new TournamentResult(ChipsUtils.of(0.50), ChipsUtils.of(5.67), 1, true)));
 		assertThat(session.getNetProfit()).isEqualTo(ChipsUtils.of(5.17));
 	}
@@ -146,7 +147,8 @@ class TournamentSessionCollectorTest {
 		acceptHand(heroWinsTournament());
 		collector.accept(List.of(), handWithNetProfitAt("16822.00", Instant.ofEpochSecond(1771774381)));
 
-		assertThat(collector.toSession("My Tournament", 2, null, null).getNetProfit()).isEqualTo(ChipsUtils.of(5.17));
+		assertThat(collector.toSession(identity("My Tournament"), 2, null, null).getNetProfit())
+			.isEqualTo(ChipsUtils.of(5.17));
 	}
 
 	private void acceptHand(String rawHand) {

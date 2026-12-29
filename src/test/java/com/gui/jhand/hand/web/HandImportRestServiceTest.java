@@ -2,6 +2,8 @@ package com.gui.jhand.hand.web;
 
 import com.gui.jhand.core.exception.BusinessException;
 import com.gui.jhand.hand.HandImportService;
+import com.gui.jhand.user.CurrentUser;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -12,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.io.IOException;
 
 import static com.gui.jhand.hand.HandTemplateLoader.validWonWithShowdown;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -28,6 +31,14 @@ class HandImportRestServiceTest {
 	@MockitoBean
 	private HandImportService importService;
 
+	@MockitoBean
+	private CurrentUser currentUser;
+
+	@BeforeEach
+	void setUp() {
+		when(currentUser.getId()).thenReturn(USER_ID);
+	}
+
 	private final String heroName = "GuiRodri2013";
 
 	@Test
@@ -41,7 +52,7 @@ class HandImportRestServiceTest {
 		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile).param("heroName", heroName))
 			.andExpect(status().isNoContent());
 
-		verify(importService).saveAllHandResultsFromFile(anyString(), eq(fileName), eq(heroName));
+		verify(importService).saveAllHandResultsFromFile(eq(USER_ID), anyString(), eq(fileName), eq(heroName));
 	}
 
 	@Test
@@ -53,7 +64,8 @@ class HandImportRestServiceTest {
 		mockMvc.perform(multipart("/v1/hands/import/batch").file(emptyFile).file(fakeFile).param("heroName", heroName))
 			.andExpect(status().isNoContent());
 
-		verify(importService).saveAllHandResultsFromFile(anyString(), eq("hand_history.txt"), eq(heroName));
+		verify(importService).saveAllHandResultsFromFile(eq(USER_ID), anyString(), eq("hand_history.txt"),
+				eq(heroName));
 		verifyNoMoreInteractions(importService);
 	}
 
@@ -62,7 +74,7 @@ class HandImportRestServiceTest {
 		MockMultipartFile fakeFile = new MockMultipartFile("files", "hand_history.txt", "text/plain",
 				validWonWithShowdown().getBytes());
 		doThrow(new BusinessException("Hand 123 has no valid big blind value: null")).when(importService)
-			.saveAllHandResultsFromFile(anyString(), anyString(), anyString());
+			.saveAllHandResultsFromFile(eq(USER_ID), anyString(), anyString(), anyString());
 
 		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile).param("heroName", heroName))
 			.andExpect(status().isUnprocessableContent())

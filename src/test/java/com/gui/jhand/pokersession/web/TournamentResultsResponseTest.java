@@ -28,8 +28,8 @@ class TournamentResultsResponseTest {
 		assertThat(response)
 			.isEqualTo(new TournamentResultsResponse(total.tournaments(), total.totalBuyIn(), total.totalPrize(),
 					total.netProfit(), total.roi(), total.itmPercentage(), total.wins(), total.averageNetProfit(),
-					List.of(new PointResponse(point.tournamentNumber(), point.sessionId(), point.startTime(),
-							point.netProfit(), point.cumulativeNetProfit())),
+					List.of(new PointResponse(point.tournamentNumber(), point.sessionId(), point.sessionExternalId(),
+							point.startTime(), point.netProfit(), point.cumulativeNetProfit())),
 					List.of(new BuyInResponse(buyIn.buyIn(), perBuyIn.tournaments(), perBuyIn.totalPrize(),
 							perBuyIn.netProfit(), perBuyIn.roi(), perBuyIn.itmPercentage(), perBuyIn.wins(),
 							perBuyIn.averageNetProfit()))));

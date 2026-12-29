@@ -21,7 +21,7 @@ class LastActionStreetHandlerTest {
 
 	@Test
 	void should_record_the_street_of_the_action_of_any_player() {
-		HandState state = new HandState("hero", "My Session");
+		HandState state = new HandState("hero");
 		state.updateCurrentStreet(TURN);
 
 		handler.handle(valid(Action.class), state);
