@@ -23,10 +23,12 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
 server:
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        same-site: lax
   tomcat:
     max-http-form-post-size: 100MB
     max-swallow-size: 100MB
     max-part-count: 1000
-
-jhand:
-  default-user-id: 00000000-0000-0000-0000-000000000001

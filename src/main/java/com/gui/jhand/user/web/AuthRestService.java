@@ -1,12 +1,10 @@
 package com.gui.jhand.user.web;
 
+import com.gui.jhand.user.CurrentUser;
 import com.gui.jhand.user.UserRegistrationService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import static org.springframework.http.HttpStatus.CREATED;
 
@@ -16,6 +14,13 @@ import static org.springframework.http.HttpStatus.CREATED;
 class AuthRestService {
 
 	private final UserRegistrationService registrationService;
+
+	private final CurrentUser currentUser;
+
+	@GetMapping("/me")
+	public ResponseEntity<UserResponse> me() {
+		return ResponseEntity.ok(new UserResponse(currentUser.getId(), currentUser.getEmail()));
+	}
 
 	@PostMapping("/register")
 	public ResponseEntity<UserResponse> register(@RequestBody RegisterRequest request) {

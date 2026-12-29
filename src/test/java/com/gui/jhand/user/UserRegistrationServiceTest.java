@@ -18,7 +18,7 @@ class UserRegistrationServiceTest extends TestBase {
 	private static final String PASSWORD = "correct horse battery";
 
 	@Mock
-	private AppUserRepository repository;
+	private JHandUserRepository repository;
 
 	@Mock
 	private PasswordEncoder passwordEncoder;
@@ -33,9 +33,9 @@ class UserRegistrationServiceTest extends TestBase {
 	@Test
 	void should_save_the_user_with_normalized_email_and_hashed_password() {
 		when(passwordEncoder.encode(PASSWORD)).thenReturn("hash");
-		when(repository.save(any(AppUser.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(repository.save(any(JHandUser.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-		AppUser user = service.register(" Hero@JHand.com ", PASSWORD);
+		JHandUser user = service.register(" Hero@JHand.com ", PASSWORD);
 
 		assertThat(user.getEmail()).isEqualTo("hero@jhand.com");
 		assertThat(user.getPasswordHash()).isEqualTo("hash");
@@ -67,7 +67,8 @@ class UserRegistrationServiceTest extends TestBase {
 	@Test
 	void should_reject_a_password_longer_than_bcrypt_supports() {
 		assertThatThrownBy(() -> service.register("hero@jhand.com", "a".repeat(73)))
-			.isInstanceOf(IllegalArgumentException.class);
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Password is too long");
 	}
 
 }

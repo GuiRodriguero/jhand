@@ -23,18 +23,20 @@ public class UserRegistrationService {
 
 	private static final int MAX_BCRYPT_BYTES = 72;
 
-	private final AppUserRepository repository;
+	private final JHandUserRepository repository;
 
 	private final PasswordEncoder passwordEncoder;
 
-	public AppUser register(String email, String password) {
+	public JHandUser register(String email, String password) {
 		if (!hasText(email) || !EMAIL.matcher(email.trim()).matches()) {
 			throw new IllegalArgumentException("Invalid email");
 		}
-		if (password == null || password.length() < MIN_PASSWORD_LENGTH
-				|| password.getBytes(UTF_8).length > MAX_BCRYPT_BYTES) {
+		if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
 			throw new IllegalArgumentException(
 					"Password must have at least %d characters".formatted(MIN_PASSWORD_LENGTH));
+		}
+		if (password.getBytes(UTF_8).length > MAX_BCRYPT_BYTES) {
+			throw new IllegalArgumentException("Password is too long");
 		}
 
 		String normalizedEmail = normalizeEmail(email);
@@ -42,7 +44,7 @@ public class UserRegistrationService {
 			throw new BusinessException("Email already registered");
 		}
 
-		return repository.save(AppUser.of(normalizedEmail, passwordEncoder.encode(password)));
+		return repository.save(JHandUser.of(normalizedEmail, passwordEncoder.encode(password)));
 	}
 
 }

@@ -27,8 +27,11 @@ The typical flow is:
 
 **Ownership:** every session and hand belongs to a user (`userId`), and every read and write is scoped to it. Players of
 the same hand each import their own copy into their own account (their files differ: only their own cards are dealt
-face up), so hands are **never shared** between users. There is currently **no authentication**: `user.CurrentUser`
-always returns the `jhand.default-user-id` property; login will replace only that class. The **hero** (the tracked
+face up), so hands are **never shared** between users. Authentication is Spring Security with e-mail/password
+and a server-side session (`core.configuration.SecurityConfiguration`): every route requires login except
+`POST /v1/auth/register`; `POST /v1/auth/login` (form fields `email`, `password`) answers 204 + the `JSESSIONID` cookie, or
+401; `POST /v1/auth/logout` → 204. No permission or bad CSRF token → 403. `user.CurrentUser` reads the logged user from the `SecurityContextHolder`; use it only in authenticated routes.
+CSRF is **temporarily disabled**, until the front end sends the token. The **hero** (the tracked
 player) is passed explicitly on import and stored on the session (`heroName`).
 
 Ids are internal UUIDs (v7). The natural keys are unique **per user**: `(userId, externalId)` for a session,
@@ -94,7 +97,8 @@ street (stacks, pot, cards), from the stored `rawHand`, to step through it visua
   stored as `STRING`, or adding a primitive `boolean` column to a table with data requires manual SQL or a
   re-import.
 - File uploads are configured for large multipart payloads (100 MB) both in Spring and Tomcat.
-- CORS is open only to the frontend dev server at `http://localhost:5173` (`WebConfiguration`).
+- CORS is open only to the frontend dev server at `http://localhost:5173` (`WebConfiguration`; `.cors(...)` in the
+  `SecurityFilterChain` makes it run before the authentication, so preflights and 401s carry the CORS headers).
 - `poker.monte-carlo.iterations` (default `100000`) configures the pre-flop equity Monte Carlo.
 
 ---
@@ -289,7 +293,8 @@ com.gui.jhand
 │   ├── web                     # GlobalExceptionHandler (@RestControllerAdvice, ProblemDetail)
 │   └── configuration           # WebConfiguration (CORS, MVC)
 │
-├── user                        # CurrentUser: id of the user of the request (fixed by property until there is a login)
+├── user                        # JHandUser (table jhand_user), registration, JHandUserDetailsService (JHandUser → AuthenticatedUser),
+│                               #   CurrentUser (id/email of the logged user), web.AuthRestService (/v1/auth/register, /me)
 │
 ├── action                      # the "Action" domain: a single parsed event in a hand
 │   ├── Action, ActionType, ActionStreet

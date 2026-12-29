@@ -1,19 +1,25 @@
 package com.gui.jhand.user;
 
-import lombok.Getter;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-@Getter
 @Component
 public class CurrentUser {
 
-	private final UUID id;
+	public UUID getId() {
+		return authenticatedUser().getId();
+	}
 
-	public CurrentUser(@Value("${jhand.default-user-id}") UUID id) {
-		this.id = id;
+	public String getEmail() {
+		return authenticatedUser().getUsername();
+	}
+
+	private static AuthenticatedUser authenticatedUser() {
+		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		return (AuthenticatedUser) authentication.getPrincipal();
 	}
 
 }
