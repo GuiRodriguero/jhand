@@ -2,54 +2,72 @@ package com.gui.jhand.hand;
 
 import com.gui.jhand.core.poker.PocketCards;
 import lombok.EqualsAndHashCode;
-import lombok.Getter;
 import lombok.ToString;
 
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
-import static com.gui.jhand.hand.PositionUtils.resolvePosition;
+import static com.gui.jhand.hand.Position.*;
 
 @ToString
 @EqualsAndHashCode
 public class SummarySeats {
 
-	private static final Pattern SHOWN_CARDS = Pattern.compile("(?:showed|mucked) \\[(.+?)]");
+	private final List<String> players = new ArrayList<>();
 
-	private final Map<String, String> lines = new LinkedHashMap<>();
+	private final Map<String, Position> explicitPositions = new HashMap<>();
 
-	@Getter
+	private final Map<String, PocketCards> cards = new HashMap<>();
+
 	private int btnIndex = -1;
 
-	void add(String playerName, String summaryLine) {
-		if (summaryLine.contains("(button)")) {
-			this.btnIndex = this.lines.size();
-		}
-		this.lines.put(playerName, summaryLine);
+	public void add(String playerName) {
+		this.players.add(playerName);
 	}
 
-	public Map<String, String> getLines() {
-		return Collections.unmodifiableMap(this.lines);
+	public void setPosition(String playerName, Position position) {
+		this.explicitPositions.put(playerName, position);
+		if (position == BTN) {
+			this.btnIndex = this.players.indexOf(playerName);
+		}
+	}
+
+	public void setCards(String playerName, PocketCards cards) {
+		this.cards.put(playerName, cards);
 	}
 
 	public Optional<Position> positionOf(String playerName) {
-		List<String> players = new ArrayList<>(this.lines.keySet());
-		int index = players.indexOf(playerName);
+		int index = this.players.indexOf(playerName);
 		if (index < 0) {
 			return Optional.empty();
 		}
-		return Optional.of(resolvePosition(this.lines.get(playerName), index, this.btnIndex, players.size()));
+		return Optional.of(this.explicitPositions.getOrDefault(playerName, inferPosition(index)));
+	}
+
+	public Optional<PocketCards> cardsOf(String playerName) {
+		return Optional.ofNullable(this.cards.get(playerName));
 	}
 
 	List<PocketCards> cardsShownByOpponentsOf(String heroName) {
-		return this.lines.entrySet()
-			.stream()
-			.filter(seat -> !seat.getKey().equals(heroName))
-			.map(seat -> SHOWN_CARDS.matcher(seat.getValue()))
-			.filter(Matcher::find)
-			.map(matcher -> PocketCards.fromHandHistory(matcher.group(1)))
+		return this.players.stream()
+			.filter(player -> !player.equals(heroName))
+			.map(this::cardsOf)
+			.flatMap(Optional::stream)
 			.toList();
+	}
+
+	private Position inferPosition(int playerIndex) {
+		int playerCount = this.players.size();
+		int distanceFromBtn = (playerIndex - this.btnIndex + playerCount) % playerCount;
+
+		if (distanceFromBtn == 3) {
+			return UTG;
+		}
+
+		if (distanceFromBtn == playerCount - 1) {
+			return CO;
+		}
+
+		return MP;
 	}
 
 }

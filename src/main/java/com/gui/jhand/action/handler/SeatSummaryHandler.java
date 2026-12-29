@@ -19,7 +19,7 @@ public class SeatSummaryHandler implements ActionHandler {
 
 	@Override
 	public void handle(Action action, HandState state) {
-		state.addSummaryLine(action.getPlayerName(), action.getRawLine().toLowerCase());
+		state.addSummarySeat(action.getPlayerName());
 	}
 
 }

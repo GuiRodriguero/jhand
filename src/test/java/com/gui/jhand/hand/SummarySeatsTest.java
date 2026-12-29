@@ -4,8 +4,10 @@ import com.gui.jhand.TestBase;
 import com.gui.jhand.core.poker.PocketCards;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
+import static com.gui.jhand.hand.Position.*;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SummarySeatsTest extends TestBase {
 
@@ -17,45 +19,53 @@ class SummarySeatsTest extends TestBase {
 	}
 
 	@Test
-	void should_not_know_the_button_before_its_line() {
-		assertThat(seats.getBtnIndex()).isEqualTo(-1);
+	void should_use_the_explicit_position_of_a_player() {
+		seatPlayers("btn", "sb", "bb");
+
+		assertThat(seats.positionOf("bb")).contains(BB);
 	}
 
 	@Test
-	void should_record_the_button_index_from_its_summary_line() {
-		seats.add("villain1", "seat 1: villain1 (small blind) folded before flop");
-		seats.add("villain2", "seat 2: villain2 (big blind) folded before flop");
-		seats.add("hero", "seat 3: hero (button) folded before flop");
+	void should_infer_the_positions_from_the_distance_to_the_button() {
+		seatPlayers("btn", "sb", "bb", "utg", "mp", "co");
 
-		assertThat(seats.getBtnIndex()).isEqualTo(2);
-		assertThat(seats.getLines()).containsOnlyKeys("villain1", "villain2", "hero");
+		assertThat(seats.positionOf("utg")).contains(UTG);
+		assertThat(seats.positionOf("mp")).contains(MP);
+		assertThat(seats.positionOf("co")).contains(CO);
 	}
 
 	@Test
-	void should_resolve_the_position_of_a_seated_player() {
-		seats.add("hero", "seat 1: hero (button) folded before flop");
-		seats.add("villain1", "seat 2: villain1 (small blind) folded before flop");
-		seats.add("villain2", "seat 3: villain2 (big blind) folded before flop");
+	void should_have_no_position_for_a_player_out_of_the_summary() {
+		seatPlayers("btn", "sb", "bb");
 
-		assertThat(seats.positionOf("villain2")).contains(Position.BB);
 		assertThat(seats.positionOf("unknown")).isEmpty();
 	}
 
 	@Test
-	void should_get_the_cards_shown_or_mucked_by_the_opponents_only() {
-		seats.add("hero", "seat 1: hero showed [as ad] and won (100)");
-		seats.add("villain1", "seat 2: villain1 showed [kh kd] and lost");
-		seats.add("villain2", "seat 3: villain2 mucked [qh qd]");
-		seats.add("folder", "seat 4: folder folded before flop");
+	void should_get_the_cards_of_a_player() {
+		seats.setCards("villain", PocketCards.fromHandHistory("Kh Kd"));
+
+		assertThat(seats.cardsOf("villain")).contains(PocketCards.fromHandHistory("Kh Kd"));
+		assertThat(seats.cardsOf("folder")).isEmpty();
+	}
+
+	@Test
+	void should_get_the_cards_shown_by_the_opponents_only() {
+		List.of("hero", "villain1", "villain2", "folder").forEach(seats::add);
+		seats.setCards("hero", PocketCards.fromHandHistory("As Ad"));
+		seats.setCards("villain1", PocketCards.fromHandHistory("Kh Kd"));
+		seats.setCards("villain2", PocketCards.fromHandHistory("Qh Qd"));
 
 		assertThat(seats.cardsShownByOpponentsOf("hero")).containsExactly(PocketCards.fromHandHistory("Kh Kd"),
 				PocketCards.fromHandHistory("Qh Qd"));
 	}
 
-	@Test
-	void should_not_let_the_lines_be_changed_from_outside() {
-		assertThatThrownBy(() -> seats.getLines().put("hero", "line"))
-			.isInstanceOf(UnsupportedOperationException.class);
+	private void seatPlayers(String button, String smallBlind, String bigBlind, String... others) {
+		List.of(button, smallBlind, bigBlind).forEach(seats::add);
+		List.of(others).forEach(seats::add);
+		seats.setPosition(button, BTN);
+		seats.setPosition(smallBlind, SB);
+		seats.setPosition(bigBlind, BB);
 	}
 
 }

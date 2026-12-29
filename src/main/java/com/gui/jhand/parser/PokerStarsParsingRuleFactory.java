@@ -5,9 +5,13 @@ import com.gui.jhand.core.utils.ChipsUtils;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,6 +27,12 @@ class PokerStarsParsingRuleFactory {
 	private static final Pattern TOURNAMENT_BUY_IN_PATTERN = Pattern
 		.compile("Tournament #\\d+, (\\$?[\\d.]+(?:\\+\\$?[\\d.]+)*)");
 
+	private static final Pattern SUMMARY_CARDS_PATTERN = Pattern.compile("(?:showed|mucked) \\[(.+?)]");
+
+	private static final ZoneId ET_ZONE = ZoneId.of("America/New_York");
+
+	private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy/MM/dd H:mm:ss");
+
 	static List<ParsingRule> create() {
 		List<ParsingRule> rules = new ArrayList<>();
 
@@ -31,7 +41,7 @@ class PokerStarsParsingRuleFactory {
 				(m, ctx, line) -> {
 					List<Action> actions = new ArrayList<>();
 					actions.add(Action.of(HEADER, ctx.getCurrentStreet(), null, m.group(1), ZERO, line));
-					actions.add(Action.of(TIME, ctx.getCurrentStreet(), null, m.group(3), ZERO, line));
+					actions.add(Action.of(TIME, ctx.getCurrentStreet(), null, toUtc(m.group(3)), ZERO, line));
 					actions.add(Action.of(BIG_BLIND_LEVEL, ctx.getCurrentStreet(), null, m.group(2),
 							ChipsUtils.of(m.group(2)), line));
 
@@ -166,6 +176,15 @@ class PokerStarsParsingRuleFactory {
 					actions.add(Action.of(SEAT_HAND_RESULT, ctx.getCurrentStreet(), playerName,
 							resultDescription.trim(), ZERO, line));
 
+					summaryPosition(line).ifPresent(position -> actions
+						.add(Action.of(SUMMARY_POSITION, ctx.getCurrentStreet(), playerName, position, ZERO, line)));
+
+					Matcher cards = SUMMARY_CARDS_PATTERN.matcher(line);
+					if (cards.find()) {
+						actions.add(Action.of(SUMMARY_CARDS, ctx.getCurrentStreet(), playerName, cards.group(1), ZERO,
+								line));
+					}
+
 					String handRankText = m.group(5);
 					if (hasText(handRankText)) {
 						actions.add(Action.of(HAND_RANK, ctx.getCurrentStreet(), playerName, handRankText.trim(), ZERO,
@@ -176,6 +195,23 @@ class PokerStarsParsingRuleFactory {
 				}));
 
 		return rules;
+	}
+
+	private static String toUtc(String easternTime) {
+		return LocalDateTime.parse(easternTime, TIME_FORMATTER).atZone(ET_ZONE).toInstant().toString();
+	}
+
+	private static Optional<String> summaryPosition(String line) {
+		if (line.contains("(button)")) {
+			return Optional.of("BTN");
+		}
+		if (line.contains("(small blind)")) {
+			return Optional.of("SB");
+		}
+		if (line.contains("(big blind)")) {
+			return Optional.of("BB");
+		}
+		return Optional.empty();
 	}
 
 	private static BigDecimal sumBuyIn(String buyIn) {

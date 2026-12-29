@@ -8,6 +8,7 @@ import com.gui.jhand.core.poker.PocketCards;
 import com.gui.jhand.core.utils.ChipsUtils;
 import com.gui.jhand.hand.HandResult;
 import com.gui.jhand.hand.Position;
+import com.gui.jhand.hand.SummarySeats;
 import com.gui.jhand.hand.replay.HandReplay.Result;
 import com.gui.jhand.hand.replay.HandReplay.Seat;
 import com.gui.jhand.hand.replay.HandReplay.Step;
@@ -19,25 +20,18 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.IntStream;
 
 import static com.gui.jhand.action.ActionStreet.PRE_FLOP;
-import static com.gui.jhand.action.ActionType.SEAT_HAND_RESULT;
 import static com.gui.jhand.core.utils.ChipsUtils.inBb;
-import static com.gui.jhand.hand.PositionUtils.resolvePosition;
 import static java.math.BigDecimal.ZERO;
 import static lombok.AccessLevel.PRIVATE;
 
 @AllArgsConstructor(access = PRIVATE)
 class ReplayState {
 
-	private static final Pattern SUMMARY_CARDS = Pattern.compile("(?:showed|mucked) \\[(.+?)]");
-
 	private static final String ALL_IN = "and is all-in";
 
-	private final Map<String, Position> positions;
+	private final SummarySeats summarySeats;
 
 	private final BigDecimal blindValue;
 
@@ -50,8 +44,6 @@ class ReplayState {
 	private final Map<String, BigDecimal> streetInvestment = new HashMap<>();
 
 	private final Map<String, BigDecimal> collected = new HashMap<>();
-
-	private final Map<String, PocketCards> summaryCards = new HashMap<>();
 
 	private final List<Street> streets = new ArrayList<>();
 
@@ -77,13 +69,13 @@ class ReplayState {
 
 	private List<Step> currentSteps = new ArrayList<>();
 
-	private ReplayState(Map<String, Position> positions, BigDecimal blindValue) {
-		this.positions = positions;
+	private ReplayState(SummarySeats summarySeats, BigDecimal blindValue) {
+		this.summarySeats = summarySeats;
 		this.blindValue = blindValue;
 	}
 
 	static ReplayState of(List<Action> actions, BigDecimal blindValue) {
-		return new ReplayState(positions(actions), blindValue);
+		return new ReplayState(summarySeats(actions), blindValue);
 	}
 
 	void accept(Action action) {
@@ -102,7 +94,6 @@ class ReplayState {
 			case ACTION_FOLD, ACTION_CHECK -> addStep(action, ZERO);
 			case FLOP_CARDS, TURN_CARDS, RIVER_CARDS -> newStreet(action);
 			case COLLECTED_POT -> collected.merge(action.getPlayerName(), action.getAmount(), BigDecimal::add);
-			case SEAT_HAND_RESULT -> summaryCards(action);
 			default -> {
 			}
 		}
@@ -148,7 +139,7 @@ class ReplayState {
 
 	private void addStep(Action action, BigDecimal amount) {
 		String player = action.getPlayerName();
-		currentSteps.add(new Step(player, positions.get(player), action.getType(), amount, inBb(amount, blindValue),
+		currentSteps.add(new Step(player, position(player), action.getType(), amount, inBb(amount, blindValue),
 				action.getRawLine().endsWith(ALL_IN), pot, stacks.get(player)));
 	}
 
@@ -168,42 +159,40 @@ class ReplayState {
 		streets.add(new Street(currentStreet, currentNewCards, currentBoard, currentPotAtStart, currentSteps));
 	}
 
-	private void summaryCards(Action action) {
-		Matcher matcher = SUMMARY_CARDS.matcher(action.getMainInformation());
-		if (matcher.find()) {
-			summaryCards.put(action.getPlayerName(), PocketCards.fromHandHistory(matcher.group(1)));
-		}
-	}
-
 	private Seat toSeat(String player) {
 		BigDecimal startingStack = startingStacks.get(player);
-		return new Seat(seatNumbers.get(player), player, positions.get(player), startingStack,
-				inBb(startingStack, blindValue), cards(player), player.equals(heroName), positions.containsKey(player));
+		return new Seat(seatNumbers.get(player), player, position(player), startingStack,
+				inBb(startingStack, blindValue), cards(player), player.equals(heroName),
+				summarySeats.positionOf(player).isPresent());
 	}
 
 	private Result toResult(String player) {
 		BigDecimal won = collected.getOrDefault(player, ChipsUtils.of(0.0));
 		BigDecimal netProfit = stacks.get(player).add(won).subtract(startingStacks.get(player));
-		return new Result(player, positions.get(player), won, netProfit, inBb(netProfit, blindValue), cards(player));
+		return new Result(player, position(player), won, netProfit, inBb(netProfit, blindValue), cards(player));
+	}
+
+	private Position position(String player) {
+		return summarySeats.positionOf(player).orElse(null);
 	}
 
 	private PocketCards cards(String player) {
-		return player.equals(heroName) ? heroCards : summaryCards.get(player);
+		return player.equals(heroName) ? heroCards : summarySeats.cardsOf(player).orElse(null);
 	}
 
-	private static Map<String, Position> positions(List<Action> actions) {
-		List<Action> summary = actions.stream().filter(action -> action.getType() == SEAT_HAND_RESULT).toList();
-		List<String> lines = summary.stream().map(action -> action.getRawLine().toLowerCase()).toList();
-		int btnIndex = IntStream.range(0, lines.size())
-			.filter(i -> lines.get(i).contains("(button)"))
-			.findFirst()
-			.orElse(-1);
-
-		Map<String, Position> positions = new HashMap<>();
-		for (int i = 0; i < summary.size(); i++) {
-			positions.put(summary.get(i).getPlayerName(), resolvePosition(lines.get(i), i, btnIndex, lines.size()));
+	private static SummarySeats summarySeats(List<Action> actions) {
+		SummarySeats seats = new SummarySeats();
+		for (Action action : actions) {
+			String player = action.getPlayerName();
+			switch (action.getType()) {
+				case SEAT_HAND_RESULT -> seats.add(player);
+				case SUMMARY_POSITION -> seats.setPosition(player, Position.valueOf(action.getMainInformation()));
+				case SUMMARY_CARDS -> seats.setCards(player, PocketCards.fromHandHistory(action.getMainInformation()));
+				default -> {
+				}
+			}
 		}
-		return positions;
+		return seats;
 	}
 
 }
