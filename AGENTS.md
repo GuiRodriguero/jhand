@@ -70,7 +70,7 @@ street (stacks, pot, cards), from the stored `rawHand`, to step through it visua
 | Logging            | SLF4J via Lombok `@Slf4j`                                              |
 | Build              | Maven (`./mvnw`)                                                       |
 | Code formatting    | **`spring-javaformat-maven-plugin`** (runs in the `validate` phase)    |
-| Tests              | JUnit 5, **AssertJ**, Mockito, **Instancio**, Spring MVC Test (`MockMvc`) |
+| Tests              | JUnit 5, **AssertJ**, Mockito, **Instancio**, Spring MVC Test (`MockMvc`), Spring Security Test, Testcontainers |
 | CI                 | GitHub Actions (`.github/workflows/pull-request.yml`) runs `./mvnw clean install` on PRs |
 
 ### Build & run commands
@@ -97,8 +97,9 @@ street (stacks, pot, cards), from the stored `rawHand`, to step through it visua
 
 ### Infrastructure
 
-- A PostgreSQL instance is required to **run** the app (see `docker-compose.yaml`); the test suite does **not**
-  need a database (unit tests + `@WebMvcTest` slices only). Default datasource in `application.yml`:
+- A PostgreSQL instance is required to **run** the app (see `docker-compose.yaml`). The test suite needs **Docker**:
+  the integration tests (`IntegrationTestBase`) start their own `postgres:16-alpine` with Testcontainers
+  (`PostgresTestConfiguration`, `@ServiceConnection`); everything else is unit tests and `@WebMvcTest` slices. Default datasource in `application.yml`:
   `jdbc:postgresql://localhost:5432/JHand`, user/pass `postgres/postgres`.
 - `spring.jpa.hibernate.ddl-auto: update` — schema is auto-managed by Hibernate (no migration tool yet).
   `update` **adds** columns but never alters/drops them: changing a column type, renaming an enum constant
@@ -720,6 +721,17 @@ Tests live under `src/test/java` mirroring the main package structure. **Match t
   ordering when relevant (`HandImportServiceTest`).
 - Controller tests use `@WebMvcTest` with `MockMvc.perform(...)` and `@MockitoBean` collaborators, asserting
   `status()` (including 400/500 error paths through `GlobalExceptionHandler`) and verifying the delegated call.
+
+### Security and integration tests
+
+- The `@WebMvcTest` slices of the controllers keep `@AutoConfigureMockMvc(addFilters = false)`: they test the mapping,
+  not the security. The security rules (401/403, CSRF, open routes, login/logout) are tested once, with the filters on,
+  in `core.configuration.SecurityConfigurationTest`, against a probe controller (`ProbeRestService`) and
+  `spring-security-test` (`.with(user(...))`, `.with(csrf())`, `formLogin(...)`).
+- Ownership is tested end to end against a real Postgres: extend **`IntegrationTestBase`** (`@SpringBootTest`, the
+  tables are truncated before each test; `registerAndLogin`, `importFile`, `read`), not `TestBase`. Users go through the
+  real register/login/CSRF, and data through the real import of a `GuiRodri2013/` sample. Keep these tests few: each one
+  costs a real import.
 
 ### Real hand-history samples
 
