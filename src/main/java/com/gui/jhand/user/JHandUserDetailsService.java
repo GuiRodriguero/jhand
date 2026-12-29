@@ -1,7 +1,7 @@
 package com.gui.jhand.user;
 
 import lombok.AllArgsConstructor;
-import org.springframework.security.core.userdetails.User;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -11,14 +11,14 @@ import static com.gui.jhand.user.EmailUtils.normalizeEmail;
 
 @Service
 @AllArgsConstructor
-class AppUserDetailsService implements UserDetailsService {
+class JHandUserDetailsService implements UserDetailsService {
 
-	private final AppUserRepository repository;
+	private final JHandUserRepository repository;
 
 	@Override
-	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+	public UserDetails loadUserByUsername(@NonNull String username) throws UsernameNotFoundException {
 		return repository.findByEmail(normalizeEmail(username))
-			.map(user -> User.withUsername(user.getEmail()).password(user.getPasswordHash()).build())
+			.map(user -> new AuthenticatedUser(user.getId(), user.getEmail(), user.getPasswordHash()))
 			.orElseThrow(() -> new UsernameNotFoundException("User not found"));
 	}
 

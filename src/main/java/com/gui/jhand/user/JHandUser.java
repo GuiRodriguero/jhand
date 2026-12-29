@@ -13,8 +13,8 @@ import static org.hibernate.annotations.UuidGenerator.Style.VERSION_7;
 @Entity
 @Getter
 @NoArgsConstructor(access = PROTECTED)
-@Table(uniqueConstraints = @UniqueConstraint(name = "uk_app_user_email", columnNames = "email"))
-public class AppUser {
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_jhand_user_email", columnNames = "email"))
+public class JHandUser {
 
 	@Id
 	@UuidGenerator(style = VERSION_7)
@@ -26,13 +26,13 @@ public class AppUser {
 	@Column(nullable = false)
 	private String passwordHash;
 
-	private AppUser(String email, String passwordHash) {
+	private JHandUser(String email, String passwordHash) {
 		this.email = email;
 		this.passwordHash = passwordHash;
 	}
 
-	static AppUser of(String email, String passwordHash) {
-		return new AppUser(email, passwordHash);
+	static JHandUser of(String email, String passwordHash) {
+		return new JHandUser(email, passwordHash);
 	}
 
 }

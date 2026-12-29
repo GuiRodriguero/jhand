@@ -12,21 +12,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-class AppUserDetailsServiceTest extends TestBase {
+class JHandUserDetailsServiceTest extends TestBase {
 
 	@Mock
-	private AppUserRepository repository;
+	private JHandUserRepository repository;
 
-	private AppUserDetailsService service;
+	private JHandUserDetailsService service;
 
 	@Override
 	public void init() {
-		service = new AppUserDetailsService(repository);
+		service = new JHandUserDetailsService(repository);
 	}
 
 	@Test
 	void should_load_the_user_by_normalized_email() {
-		when(repository.findByEmail("hero@jhand.com")).thenReturn(Optional.of(AppUser.of("hero@jhand.com", "hash")));
+		when(repository.findByEmail("hero@jhand.com")).thenReturn(Optional.of(JHandUser.of("hero@jhand.com", "hash")));
 
 		UserDetails user = service.loadUserByUsername(" Hero@JHand.com ");
 
