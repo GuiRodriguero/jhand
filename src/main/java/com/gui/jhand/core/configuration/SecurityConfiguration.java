@@ -3,7 +3,7 @@ package com.gui.jhand.core.configuration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,7 +44,7 @@ class SecurityConfiguration {
 				.accessDeniedHandler(new HttpStatusAccessDeniedHandler(FORBIDDEN)))
 			.requestCache(RequestCacheConfigurer::disable)
 			.cors(withDefaults())
-			.csrf(AbstractHttpConfigurer::disable)
+			.csrf(CsrfConfigurer::spa)
 			.build();
 	}
 

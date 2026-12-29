@@ -31,7 +31,9 @@ face up), so hands are **never shared** between users. Authentication is Spring 
 and a server-side session (`core.configuration.SecurityConfiguration`): every route requires login except
 `POST /v1/auth/register`; `POST /v1/auth/login` (form fields `email`, `password`) answers 204 + the `JSESSIONID` cookie, or
 401; `POST /v1/auth/logout` → 204. No permission or bad CSRF token → 403. `user.CurrentUser` reads the logged user from the `SecurityContextHolder`; use it only in authenticated routes.
-CSRF is **temporarily disabled**, until the front end sends the token. The **hero** (the tracked
+CSRF is on (`csrf.spa()`): every POST, login and register included, needs the
+`X-XSRF-TOKEN` header with the value of the `XSRF-TOKEN` cookie, which any GET issues. Without it: 401 when nobody is logged
+in, 403 otherwise. Logout clears that cookie, so a GET must come before the next login. The **hero** (the tracked
 player) is passed explicitly on import and stored on the session (`heroName`).
 
 Ids are internal UUIDs (v7). The natural keys are unique **per user**: `(userId, externalId)` for a session,
