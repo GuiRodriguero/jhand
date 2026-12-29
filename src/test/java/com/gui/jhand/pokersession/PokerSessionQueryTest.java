@@ -3,12 +3,14 @@ package com.gui.jhand.pokersession;
 import com.gui.jhand.TestBase;
 import com.gui.jhand.core.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +22,9 @@ import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static com.gui.jhand.pokersession.SessionType.CASH_GAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class PokerSessionQueryTest extends TestBase {
@@ -44,14 +48,13 @@ class PokerSessionQueryTest extends TestBase {
 	}
 
 	@Test
-	void should_find_all_sessions_when_type_is_absent() {
-		when(repository.findAllByUserId(USER_ID, pageable)).thenReturn(page);
+	void should_find_sessions_by_filter() {
+		when(repository.findAll(ArgumentMatchers.<Specification<PokerSession>>any(), eq(pageable))).thenReturn(page);
 
-		assertThat(query.findAllSessions(USER_ID, null, pageable)).isEqualTo(page);
+		assertThat(query.findAllSessions(USER_ID, new PokerSessionFilter(CASH_GAME, POKERSTARS), pageable))
+			.isEqualTo(page);
 
-		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findAllByUserId(USER_ID, pageable);
-		inOrder.verifyNoMoreInteractions();
+		verify(repository).findAll(ArgumentMatchers.<Specification<PokerSession>>any(), eq(pageable));
 	}
 
 	@Test
@@ -60,18 +63,6 @@ class PokerSessionQueryTest extends TestBase {
 		when(repository.findAllAccountsByUserId(USER_ID)).thenReturn(accounts);
 
 		assertThat(query.findAllAccounts(USER_ID)).isEqualTo(accounts);
-	}
-
-	@Test
-	void should_find_sessions_by_type() {
-		page = new PageImpl<>(List.of(valid(CashPokerSession.class)), pageable, 1);
-		when(repository.findAllByUserIdAndType(USER_ID, CASH_GAME, pageable)).thenReturn(page);
-
-		assertThat(query.findAllSessions(USER_ID, CASH_GAME, pageable)).isEqualTo(page);
-
-		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findAllByUserIdAndType(USER_ID, CASH_GAME, pageable);
-		inOrder.verifyNoMoreInteractions();
 	}
 
 	@Test

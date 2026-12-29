@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 
+import static com.gui.jhand.core.poker.PokerSite.POKERSTARS;
 import static com.gui.jhand.hand.Position.BTN;
 import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static com.gui.jhand.pokersession.SessionType.TOURNAMENT;
@@ -49,7 +50,7 @@ class ResultsRestServiceTest {
 	@Test
 	void should_get_the_report_with_every_filter() throws Exception {
 		HandResultCriteria criteria = new HandResultCriteria(TOURNAMENT, Instant.parse("2026-11-01T03:00:00Z"),
-				Instant.parse("2026-12-01T03:00:00Z"), BTN);
+				Instant.parse("2026-12-01T03:00:00Z"), BTN, POKERSTARS);
 		ZoneId zone = ZoneId.of("America/Sao_Paulo");
 		when(query.getReport(USER_ID, criteria, zone)).thenReturn(REPORT);
 
@@ -58,6 +59,7 @@ class ResultsRestServiceTest {
 				.param("from", "2026-11-01T03:00:00Z")
 				.param("to", "2026-12-01T03:00:00Z")
 				.param("position", "BTN")
+				.param("site", "POKERSTARS")
 				.param("zone", "America/Sao_Paulo"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.hands").value(0))
@@ -68,7 +70,7 @@ class ResultsRestServiceTest {
 
 	@Test
 	void should_get_the_report_of_every_hand_in_utc_by_default() throws Exception {
-		HandResultCriteria criteria = new HandResultCriteria(null, null, null, null);
+		HandResultCriteria criteria = new HandResultCriteria(null, null, null, null, null);
 		ZoneId utc = ZoneId.of("UTC");
 		when(query.getReport(USER_ID, criteria, utc)).thenReturn(REPORT);
 

@@ -48,6 +48,9 @@ class HandResultSpecification {
 			if (filter.position() != null) {
 				predicates.add(cb.equal(root.get("position"), filter.position()));
 			}
+			if (filter.site() != null) {
+				predicates.add(cb.equal(root.get("site"), filter.site()));
+			}
 
 			return cb.and(predicates.toArray(new Predicate[0]));
 		};
@@ -73,6 +76,9 @@ class HandResultSpecification {
 
 			if (criteria.position() != null) {
 				predicates.add(cb.equal(root.get("position"), criteria.position()));
+			}
+			if (criteria.site() != null) {
+				predicates.add(cb.equal(root.get("site"), criteria.site()));
 			}
 
 			return cb.and(predicates.toArray(new Predicate[0]));

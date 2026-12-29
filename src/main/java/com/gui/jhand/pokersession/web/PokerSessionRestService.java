@@ -1,7 +1,7 @@
 package com.gui.jhand.pokersession.web;
 
 import com.gui.jhand.pokersession.PokerSessionQuery;
-import com.gui.jhand.pokersession.SessionType;
+import com.gui.jhand.pokersession.PokerSessionFilter;
 import com.gui.jhand.user.CurrentUser;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -24,10 +24,10 @@ class PokerSessionRestService {
 	private final CurrentUser currentUser;
 
 	@GetMapping
-	public ResponseEntity<Page<PokerSessionResponse>> findAll(@RequestParam(required = false) SessionType type,
+	public ResponseEntity<Page<PokerSessionResponse>> findAll(@ModelAttribute PokerSessionFilter filter,
 			@PageableDefault(size = 20, sort = "startTime", direction = DESC) Pageable pageable) {
 		return ResponseEntity
-			.ok(query.findAllSessions(currentUser.getId(), type, pageable).map(PokerSessionResponse::of));
+			.ok(query.findAllSessions(currentUser.getId(), filter, pageable).map(PokerSessionResponse::of));
 	}
 
 	@GetMapping("/{sessionId}")

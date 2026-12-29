@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
+import static com.gui.jhand.pokersession.PokerSessionSpecification.withFilter;
+
 @Service
 @AllArgsConstructor
 @Transactional(readOnly = true)
@@ -17,9 +19,8 @@ public class PokerSessionQuery {
 
 	private final PokerSessionRepository repository;
 
-	public Page<PokerSession> findAllSessions(UUID userId, SessionType type, Pageable pageable) {
-		return type == null ? repository.findAllByUserId(userId, pageable)
-				: repository.findAllByUserIdAndType(userId, type, pageable);
+	public Page<PokerSession> findAllSessions(UUID userId, PokerSessionFilter filter, Pageable pageable) {
+		return repository.findAll(withFilter(userId, filter), pageable);
 	}
 
 	public List<PlayerAccount> findAllAccounts(UUID userId) {

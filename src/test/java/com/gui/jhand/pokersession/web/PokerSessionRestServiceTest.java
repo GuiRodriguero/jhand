@@ -3,6 +3,7 @@ package com.gui.jhand.pokersession.web;
 import com.gui.jhand.core.exception.ResourceNotFoundException;
 import com.gui.jhand.core.utils.ChipsUtils;
 import com.gui.jhand.pokersession.CashPokerSession;
+import com.gui.jhand.pokersession.PokerSessionFilter;
 import com.gui.jhand.pokersession.PokerSessionQuery;
 import com.gui.jhand.pokersession.TournamentPokerSession;
 import com.gui.jhand.user.CurrentUser;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static com.gui.jhand.TestBase.valid;
+import static com.gui.jhand.core.poker.PokerSite.POKERSTARS;
 import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.identity;
 import static com.gui.jhand.pokersession.SessionType.CASH_GAME;
@@ -36,6 +38,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PokerSessionRestServiceTest {
 
 	private static final UUID SESSION_ID = UUID.fromString("00000000-0000-0000-0000-00000000000a");
+
+	private static final PokerSessionFilter NO_FILTER = new PokerSessionFilter(null, null);
+
+	private static final PokerSessionFilter CASH_FILTER = new PokerSessionFilter(CASH_GAME, POKERSTARS);
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -54,7 +60,7 @@ class PokerSessionRestServiceTest {
 	@Test
 	void should_get_sessions() throws Exception {
 		TournamentPokerSession session = valid(TournamentPokerSession.class);
-		when(query.findAllSessions(eq(USER_ID), isNull(), any(Pageable.class)))
+		when(query.findAllSessions(eq(USER_ID), eq(NO_FILTER), any(Pageable.class)))
 			.thenReturn(new PageImpl<>(List.of(session)));
 
 		mockMvc.perform(get("/v1/sessions"))
@@ -70,24 +76,24 @@ class PokerSessionRestServiceTest {
 			.andExpect(jsonPath("$.content[0].outcome").value(session.getOutcome().name()))
 			.andExpect(result -> assertThat(result.getResponse().getContentAsString()).doesNotContain("bigBlind"));
 
-		verify(query).findAllSessions(eq(USER_ID), isNull(), argThat(pageable -> pageable.getPageSize() == 20
+		verify(query).findAllSessions(eq(USER_ID), eq(NO_FILTER), argThat(pageable -> pageable.getPageSize() == 20
 				&& pageable.getSort().getOrderFor("startTime").getDirection() == DESC));
 	}
 
 	@Test
-	void should_get_sessions_filtered_by_type() throws Exception {
+	void should_get_sessions_filtered_by_type_and_site() throws Exception {
 		CashPokerSession session = CashPokerSession.of(identity("My Cash"), 42, null, null, ChipsUtils.of(1.25),
 				ChipsUtils.of(0.02));
-		when(query.findAllSessions(eq(USER_ID), eq(CASH_GAME), any(Pageable.class)))
+		when(query.findAllSessions(eq(USER_ID), eq(CASH_FILTER), any(Pageable.class)))
 			.thenReturn(new PageImpl<>(List.of(session)));
 
-		mockMvc.perform(get("/v1/sessions").param("type", CASH_GAME.name()))
+		mockMvc.perform(get("/v1/sessions").param("type", CASH_GAME.name()).param("site", "POKERSTARS"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.content[0].bigBlind").value(0.02))
 			.andExpect(result -> assertThat(result.getResponse().getContentAsString()).doesNotContain("buyIn", "prize",
 					"finishPosition", "realMoney", "outcome"));
 
-		verify(query).findAllSessions(eq(USER_ID), eq(CASH_GAME), any(Pageable.class));
+		verify(query).findAllSessions(eq(USER_ID), eq(CASH_FILTER), any(Pageable.class));
 	}
 
 	@Test
