@@ -1,13 +1,19 @@
 package com.gui.jhand.parser;
 
+import com.gui.jhand.core.poker.PokerSite;
 import com.gui.jhand.action.Action;
 
 import java.util.ArrayList;
 import java.util.List;
+import static com.gui.jhand.core.poker.PokerSite.POKERSTARS;
 
 public class PokerStarsParser {
 
 	private final List<ParsingRule> rules = PokerStarsParsingRuleFactory.create();
+
+	public PokerSite getSite() {
+		return POKERSTARS;
+	}
 
 	public List<Action> parse(String rawHand) {
 		List<Action> actions = new ArrayList<>();

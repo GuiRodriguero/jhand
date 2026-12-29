@@ -27,8 +27,7 @@ public class HandImportRestService {
 	private final CurrentUser currentUser;
 
 	@PostMapping("/import/batch")
-	public ResponseEntity<?> importHandHistories(@RequestParam("files") MultipartFile[] files,
-			@RequestParam("heroName") String heroName) {
+	public ResponseEntity<?> importHandHistories(@RequestParam("files") MultipartFile[] files) {
 		UUID userId = currentUser.getId();
 
 		Arrays.stream(files).parallel().filter(file -> !file.isEmpty()).forEach(file -> {
@@ -37,8 +36,7 @@ public class HandImportRestService {
 			String fileName = originalFilename.substring(originalFilename.lastIndexOf("/") + 1);
 
 			try {
-				importService.saveAllHandResultsFromFile(userId, new String(file.getBytes(), UTF_8), fileName,
-						heroName);
+				importService.saveAllHandResultsFromFile(userId, new String(file.getBytes(), UTF_8), fileName);
 			}
 			catch (IOException e) {
 				throw new RuntimeException("Error getting file content: ", e);

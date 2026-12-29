@@ -41,8 +41,6 @@ class HandImportRestServiceTest {
 		when(currentUser.getId()).thenReturn(USER_ID);
 	}
 
-	private final String heroName = "GuiRodri2013";
-
 	@Test
 	void should_import_hand_histories() throws Exception {
 		MockMultipartFile fakeFile = new MockMultipartFile("files", "hand_history.txt", "text/plain",
@@ -51,10 +49,9 @@ class HandImportRestServiceTest {
 		String originalFilename = fakeFile.getOriginalFilename();
 		String fileName = originalFilename.substring(originalFilename.lastIndexOf("/") + 1);
 
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile).param("heroName", heroName))
-			.andExpect(status().isNoContent());
+		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile)).andExpect(status().isNoContent());
 
-		verify(importService).saveAllHandResultsFromFile(eq(USER_ID), anyString(), eq(fileName), eq(heroName));
+		verify(importService).saveAllHandResultsFromFile(eq(USER_ID), anyString(), eq(fileName));
 	}
 
 	@Test
@@ -63,11 +60,10 @@ class HandImportRestServiceTest {
 		MockMultipartFile fakeFile = new MockMultipartFile("files", "hand_history.txt", "text/plain",
 				validWonWithShowdown().getBytes());
 
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(emptyFile).file(fakeFile).param("heroName", heroName))
+		mockMvc.perform(multipart("/v1/hands/import/batch").file(emptyFile).file(fakeFile))
 			.andExpect(status().isNoContent());
 
-		verify(importService).saveAllHandResultsFromFile(eq(USER_ID), anyString(), eq("hand_history.txt"),
-				eq(heroName));
+		verify(importService).saveAllHandResultsFromFile(eq(USER_ID), anyString(), eq("hand_history.txt"));
 		verifyNoMoreInteractions(importService);
 	}
 
@@ -76,19 +72,11 @@ class HandImportRestServiceTest {
 		MockMultipartFile fakeFile = new MockMultipartFile("files", "hand_history.txt", "text/plain",
 				validWonWithShowdown().getBytes());
 		doThrow(new BusinessException("Hand 123 has no valid big blind value: null")).when(importService)
-			.saveAllHandResultsFromFile(eq(USER_ID), anyString(), anyString(), anyString());
+			.saveAllHandResultsFromFile(eq(USER_ID), anyString(), anyString());
 
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile).param("heroName", heroName))
+		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile))
 			.andExpect(status().isUnprocessableContent())
 			.andExpect(jsonPath("$.detail").value("Hand 123 has no valid big blind value: null"));
-	}
-
-	@Test
-	void should_return_bad_request_when_hero_name_is_missing() throws Exception {
-		MockMultipartFile fakeFile = new MockMultipartFile("files", "hand_history.txt", "text/plain",
-				validWonWithShowdown().getBytes());
-
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile)).andExpect(status().isBadRequest());
 	}
 
 	@Test
@@ -101,8 +89,7 @@ class HandImportRestServiceTest {
 			}
 		};
 
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile).param("heroName", heroName))
-			.andExpect(status().isInternalServerError());
+		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile)).andExpect(status().isInternalServerError());
 	}
 
 }

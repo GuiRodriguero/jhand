@@ -1,5 +1,6 @@
 package com.gui.jhand.pokersession;
 
+import com.gui.jhand.core.poker.PokerSite;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,6 +20,6 @@ interface PokerSessionRepository extends JpaRepository<PokerSession, UUID> {
 
 	Optional<PokerSession> findByUserIdAndId(UUID userId, UUID id);
 
-	Optional<PokerSession> findByUserIdAndExternalId(UUID userId, String externalId);
+	Optional<PokerSession> findByUserIdAndSiteAndExternalId(UUID userId, PokerSite site, String externalId);
 
 }

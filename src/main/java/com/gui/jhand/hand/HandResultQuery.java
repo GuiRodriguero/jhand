@@ -38,7 +38,7 @@ public class HandResultQuery {
 	}
 
 	public HandResult findByHandId(UUID userId, String handId) {
-		return repository.findByUserIdAndHandId(userId, handId)
+		return repository.findFirstByUserIdAndHandIdOrderByIdAsc(userId, handId)
 			.orElseThrow(() -> new ResourceNotFoundException("Hand %s not found".formatted(handId)));
 	}
 

@@ -3,6 +3,7 @@ package com.gui.jhand.hand;
 import com.gui.jhand.core.poker.Board;
 import com.gui.jhand.core.poker.HandRank;
 import com.gui.jhand.core.poker.PocketCards;
+import com.gui.jhand.core.poker.PokerSite;
 import com.gui.jhand.pokersession.PokerSession;
 import com.gui.jhand.pokersession.SessionType;
 import jakarta.persistence.*;
@@ -25,8 +26,8 @@ import static org.hibernate.annotations.UuidGenerator.Style.VERSION_7;
 @EqualsAndHashCode
 @NoArgsConstructor(access = PRIVATE)
 @AllArgsConstructor(staticName = "of", access = PACKAGE)
-@Table(uniqueConstraints = @UniqueConstraint(name = "uk_hand_result_user_id_hand_id",
-		columnNames = { "userId", "handId" }),
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_hand_result_user_id_site_hand_id",
+		columnNames = { "userId", "site", "handId" }),
 		indexes = { @Index(name = "idx_hand_result_user_id_time", columnList = "userId, time"),
 				@Index(name = "idx_hand_result_session_id_time", columnList = "session_id, time") })
 public class HandResult {
@@ -41,6 +42,10 @@ public class HandResult {
 	@ManyToOne(fetch = LAZY, optional = false)
 	@JoinColumn(name = "session_id")
 	private PokerSession session;
+
+	@Enumerated(value = STRING)
+	@Column(nullable = false)
+	private PokerSite site;
 
 	@Column(nullable = false)
 	private String handId;
@@ -123,7 +128,7 @@ public class HandResult {
 	private String rawHand;
 
 	HandResult storedIn(PokerSession session, UUID id) {
-		return toBuilder().id(id).userId(session.getUserId()).session(session).build();
+		return toBuilder().id(id).userId(session.getUserId()).site(session.getSite()).session(session).build();
 	}
 
 }

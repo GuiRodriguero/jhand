@@ -79,24 +79,25 @@ class HandResultQueryTest extends TestBase {
 	@Test
 	void should_find_hand_by_id() {
 		HandResult hand = valid(HandResult.class);
-		when(repository.findByUserIdAndHandId(USER_ID, hand.getHandId())).thenReturn(Optional.of(hand));
+		when(repository.findFirstByUserIdAndHandIdOrderByIdAsc(USER_ID, hand.getHandId()))
+			.thenReturn(Optional.of(hand));
 
 		assertThat(query.findByHandId(USER_ID, hand.getHandId())).isEqualTo(hand);
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findByUserIdAndHandId(USER_ID, hand.getHandId());
+		inOrder.verify(repository).findFirstByUserIdAndHandIdOrderByIdAsc(USER_ID, hand.getHandId());
 		inOrder.verifyNoMoreInteractions();
 	}
 
 	@Test
 	void should_throw_not_found_exception_when_hand_does_not_exist() {
-		when(repository.findByUserIdAndHandId(USER_ID, "Unknown")).thenReturn(Optional.empty());
+		when(repository.findFirstByUserIdAndHandIdOrderByIdAsc(USER_ID, "Unknown")).thenReturn(Optional.empty());
 
 		assertThatThrownBy(() -> query.findByHandId(USER_ID, "Unknown")).isInstanceOf(ResourceNotFoundException.class)
 			.hasMessage("Hand Unknown not found");
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findByUserIdAndHandId(USER_ID, "Unknown");
+		inOrder.verify(repository).findFirstByUserIdAndHandIdOrderByIdAsc(USER_ID, "Unknown");
 		inOrder.verifyNoMoreInteractions();
 	}
 

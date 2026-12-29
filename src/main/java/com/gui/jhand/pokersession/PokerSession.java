@@ -1,5 +1,6 @@
 package com.gui.jhand.pokersession;
 
+import com.gui.jhand.core.poker.PokerSite;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -15,8 +16,8 @@ import static jakarta.persistence.InheritanceType.SINGLE_TABLE;
 import static lombok.AccessLevel.PROTECTED;
 import static org.hibernate.annotations.UuidGenerator.Style.VERSION_7;
 
-@Table(uniqueConstraints = @UniqueConstraint(name = "uk_poker_session_user_id_external_id",
-		columnNames = { "userId", "externalId" }))
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_poker_session_user_id_site_external_id",
+		columnNames = { "userId", "site", "externalId" }))
 @Entity
 @Getter
 @EqualsAndHashCode
@@ -31,6 +32,10 @@ public abstract class PokerSession {
 
 	@Column(nullable = false)
 	private UUID userId;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private PokerSite site;
 
 	@Column(nullable = false)
 	private String externalId;
@@ -54,6 +59,7 @@ public abstract class PokerSession {
 	protected PokerSession(SessionIdentity identity, SessionType type, Integer handCount, Instant startTime,
 			Instant endTime, BigDecimal netProfit) {
 		this.userId = identity.userId();
+		this.site = identity.site();
 		this.externalId = identity.externalId();
 		this.heroName = identity.heroName();
 		this.type = type;
@@ -72,7 +78,7 @@ public abstract class PokerSession {
 	}
 
 	protected SessionIdentity getIdentity() {
-		return new SessionIdentity(userId, externalId, heroName);
+		return new SessionIdentity(userId, site, externalId, heroName);
 	}
 
 }

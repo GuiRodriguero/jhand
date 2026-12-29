@@ -1,5 +1,6 @@
 package com.gui.jhand.hand;
 
+import com.gui.jhand.core.poker.PokerSite;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -19,9 +20,9 @@ interface HandResultRepository extends JpaRepository<HandResult, UUID>, JpaSpeci
 	Page<HandResult> findAll(Specification<HandResult> specification, Pageable pageable);
 
 	@EntityGraph(attributePaths = "session")
-	Optional<HandResult> findByUserIdAndHandId(UUID userId, String handId);
+	Optional<HandResult> findFirstByUserIdAndHandIdOrderByIdAsc(UUID userId, String handId);
 
-	List<HandResult> findAllByUserIdAndHandIdIn(UUID userId, Collection<String> handIds);
+	List<HandResult> findAllByUserIdAndSiteAndHandIdIn(UUID userId, PokerSite site, Collection<String> handIds);
 
 	List<HandResult> findAllByUserIdAndSessionIdOrderByTimeAscHandIdAsc(UUID userId, UUID sessionId);
 

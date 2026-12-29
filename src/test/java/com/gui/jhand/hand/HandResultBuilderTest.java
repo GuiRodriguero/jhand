@@ -102,7 +102,7 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validWonWithShowdown();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of(null, null, null, "259827261990", TOURNAMENT,
+		HandResult expected = HandResult.of(null, null, null, null, "259827261990", TOURNAMENT,
 				Instant.ofEpochSecond(1771774381), fromHandHistory("Qd Jh"), UTG, PotType.SINGLE_RAISED,
 				ChipsUtils.of(800.0), ChipsUtils.of(2184.0), true, true, true, true, false, false, false, false, false,
 				false, false, false, ChipsUtils.of(970.0), ChipsUtils.of(2490.0), ChipsUtils.of(1520.0),
@@ -119,7 +119,7 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validLostWithShowdown();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of(null, null, null, "259827220105", TOURNAMENT,
+		HandResult expected = HandResult.of(null, null, null, null, "259827220105", TOURNAMENT,
 				Instant.ofEpochSecond(1771774150), fromHandHistory("2h Ac"), MP, PotType.THREE_BET,
 				ChipsUtils.of(600.0), ChipsUtils.of(4889.0), true, true, true, true, false, false, true, false, false,
 				false, false, false, ChipsUtils.of(2555.0), ZERO, ChipsUtils.of(-2555.0), ChipsUtils.of(-4.26), null,
@@ -136,7 +136,7 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validWonWithoutShowdown();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of(null, null, null, "259827317520", TOURNAMENT,
+		HandResult expected = HandResult.of(null, null, null, null, "259827317520", TOURNAMENT,
 				Instant.ofEpochSecond(1771774682), fromHandHistory("3d 8c"), BB, PotType.LIMPED, ChipsUtils.of(1200.0),
 				ChipsUtils.of(3508.0), false, false, true, false, false, false, false, false, false, false, false,
 				false, ChipsUtils.of(1275.0), ChipsUtils.of(2550.0), ChipsUtils.of(1275.0), ChipsUtils.of(1.06), null,
@@ -228,7 +228,7 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validWithSidePot();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of(null, null, null, "259859276702", TOURNAMENT,
+		HandResult expected = HandResult.of(null, null, null, null, "259859276702", TOURNAMENT,
 				Instant.ofEpochSecond(1771975039), fromHandHistory("Ad Ac"), UTG, PotType.FOUR_BET_PLUS,
 				ChipsUtils.of(20.0), ChipsUtils.of(1497.0), true, true, true, true, false, false, false, false, false,
 				false, false, false, ChipsUtils.of(1494.0), ChipsUtils.of(2263.0), ChipsUtils.of(769.0),
@@ -245,7 +245,7 @@ class HandResultBuilderTest {
 		String hand = HandTemplateLoader.validWithSidePotAndMultipleWinners();
 		actions = parser.parse(hand);
 
-		HandResult expected = HandResult.of(null, null, null, "259859212603", TOURNAMENT,
+		HandResult expected = HandResult.of(null, null, null, null, "259859212603", TOURNAMENT,
 				Instant.ofEpochSecond(1771974739), fromHandHistory("Jc Qc"), SB, PotType.SINGLE_RAISED,
 				ChipsUtils.of(50.0), ChipsUtils.of(950.0), true, false, true, true, true, false, false, false, false,
 				false, true, false, ChipsUtils.of(950.0), ChipsUtils.of(2850.0), ChipsUtils.of(1900.0),
