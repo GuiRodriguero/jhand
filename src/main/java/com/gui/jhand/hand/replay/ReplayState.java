@@ -120,8 +120,9 @@ class ReplayState {
 
 		List<Result> results = seats.stream().filter(Seat::dealtIn).map(seat -> toResult(seat.playerName())).toList();
 
-		return new HandReplay(hand.getHandId(), hand.getSessionId(), hand.getSessionType(), hand.getTime(), blindValue,
-				maxSeats, buttonSeat, seats, streets, results);
+		return new HandReplay(hand.getHandId(), hand.getSession().getId(), hand.getSession().getExternalId(),
+				hand.getSessionType(), hand.getTime(), blindValue, maxSeats, buttonSeat, seats, streets, results,
+				HandReplay.HeroSummary.of(hand));
 	}
 
 	private void seat(Action action) {

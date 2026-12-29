@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.function.Function;
 
 import static com.gui.jhand.pokersession.TournamentOutcome.OUT_OF_THE_MONEY;
@@ -43,8 +44,8 @@ public record TournamentResultsReport(Summary total, List<Point> points, List<Bu
 
 	}
 
-	public record Point(int tournamentNumber, String sessionId, Instant startTime, BigDecimal netProfit,
-			BigDecimal cumulativeNetProfit) {
+	public record Point(int tournamentNumber, UUID sessionId, String sessionExternalId, Instant startTime,
+			BigDecimal netProfit, BigDecimal cumulativeNetProfit) {
 
 	}
 
@@ -58,8 +59,8 @@ public record TournamentResultsReport(Summary total, List<Point> points, List<Bu
 
 		for (TournamentPokerSession tournament : tournaments) {
 			cumulative = cumulative.add(tournament.getNetProfit());
-			points.add(new Point(points.size() + 1, tournament.getSessionId(), tournament.getStartTime(),
-					tournament.getNetProfit(), cumulative));
+			points.add(new Point(points.size() + 1, tournament.getId(), tournament.getExternalId(),
+					tournament.getStartTime(), tournament.getNetProfit(), cumulative));
 		}
 
 		List<BuyInSummary> byBuyIn = tournaments.stream()

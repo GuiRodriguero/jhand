@@ -2,8 +2,11 @@ package com.gui.jhand.hand.web;
 
 import com.gui.jhand.core.exception.BusinessException;
 import com.gui.jhand.hand.HandImportService;
+import com.gui.jhand.user.CurrentUser;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -12,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.io.IOException;
 
 import static com.gui.jhand.hand.HandTemplateLoader.validWonWithShowdown;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -20,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(HandImportRestService.class)
+@AutoConfigureMockMvc(addFilters = false)
 class HandImportRestServiceTest {
 
 	@Autowired
@@ -28,7 +33,13 @@ class HandImportRestServiceTest {
 	@MockitoBean
 	private HandImportService importService;
 
-	private final String heroName = "GuiRodri2013";
+	@MockitoBean
+	private CurrentUser currentUser;
+
+	@BeforeEach
+	void setUp() {
+		when(currentUser.getId()).thenReturn(USER_ID);
+	}
 
 	@Test
 	void should_import_hand_histories() throws Exception {
@@ -38,10 +49,9 @@ class HandImportRestServiceTest {
 		String originalFilename = fakeFile.getOriginalFilename();
 		String fileName = originalFilename.substring(originalFilename.lastIndexOf("/") + 1);
 
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile).param("heroName", heroName))
-			.andExpect(status().isNoContent());
+		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile)).andExpect(status().isNoContent());
 
-		verify(importService).saveAllHandResultsFromFile(anyString(), eq(fileName), eq(heroName));
+		verify(importService).saveAllHandResultsFromFile(eq(USER_ID), anyString(), eq(fileName));
 	}
 
 	@Test
@@ -50,10 +60,10 @@ class HandImportRestServiceTest {
 		MockMultipartFile fakeFile = new MockMultipartFile("files", "hand_history.txt", "text/plain",
 				validWonWithShowdown().getBytes());
 
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(emptyFile).file(fakeFile).param("heroName", heroName))
+		mockMvc.perform(multipart("/v1/hands/import/batch").file(emptyFile).file(fakeFile))
 			.andExpect(status().isNoContent());
 
-		verify(importService).saveAllHandResultsFromFile(anyString(), eq("hand_history.txt"), eq(heroName));
+		verify(importService).saveAllHandResultsFromFile(eq(USER_ID), anyString(), eq("hand_history.txt"));
 		verifyNoMoreInteractions(importService);
 	}
 
@@ -62,19 +72,11 @@ class HandImportRestServiceTest {
 		MockMultipartFile fakeFile = new MockMultipartFile("files", "hand_history.txt", "text/plain",
 				validWonWithShowdown().getBytes());
 		doThrow(new BusinessException("Hand 123 has no valid big blind value: null")).when(importService)
-			.saveAllHandResultsFromFile(anyString(), anyString(), anyString());
+			.saveAllHandResultsFromFile(eq(USER_ID), anyString(), anyString());
 
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile).param("heroName", heroName))
+		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile))
 			.andExpect(status().isUnprocessableContent())
 			.andExpect(jsonPath("$.detail").value("Hand 123 has no valid big blind value: null"));
-	}
-
-	@Test
-	void should_return_bad_request_when_hero_name_is_missing() throws Exception {
-		MockMultipartFile fakeFile = new MockMultipartFile("files", "hand_history.txt", "text/plain",
-				validWonWithShowdown().getBytes());
-
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile)).andExpect(status().isBadRequest());
 	}
 
 	@Test
@@ -87,8 +89,7 @@ class HandImportRestServiceTest {
 			}
 		};
 
-		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile).param("heroName", heroName))
-			.andExpect(status().isInternalServerError());
+		mockMvc.perform(multipart("/v1/hands/import/batch").file(fakeFile)).andExpect(status().isInternalServerError());
 	}
 
 }

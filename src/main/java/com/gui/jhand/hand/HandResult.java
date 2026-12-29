@@ -3,30 +3,52 @@ package com.gui.jhand.hand;
 import com.gui.jhand.core.poker.Board;
 import com.gui.jhand.core.poker.HandRank;
 import com.gui.jhand.core.poker.PocketCards;
+import com.gui.jhand.core.poker.PokerSite;
+import com.gui.jhand.pokersession.PokerSession;
 import com.gui.jhand.pokersession.SessionType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.UuidGenerator;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 import static jakarta.persistence.EnumType.STRING;
+import static jakarta.persistence.FetchType.LAZY;
 import static lombok.AccessLevel.PACKAGE;
 import static lombok.AccessLevel.PRIVATE;
+import static org.hibernate.annotations.UuidGenerator.Style.VERSION_7;
 
 @Entity
 @Getter
-@Builder
+@Builder(toBuilder = true)
 @EqualsAndHashCode
 @NoArgsConstructor(access = PRIVATE)
 @AllArgsConstructor(staticName = "of", access = PACKAGE)
-@Table(indexes = @Index(name = "idx_hand_result_session_id", columnList = "sessionId"))
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_hand_result_user_id_site_hand_id",
+		columnNames = { "userId", "site", "handId" }),
+		indexes = { @Index(name = "idx_hand_result_user_id_time", columnList = "userId, time"),
+				@Index(name = "idx_hand_result_session_id_time", columnList = "session_id, time") })
 public class HandResult {
 
 	@Id
-	private String handId;
+	@UuidGenerator(style = VERSION_7)
+	private UUID id;
 
-	private String sessionId;
+	@Column(nullable = false)
+	private UUID userId;
+
+	@ManyToOne(fetch = LAZY, optional = false)
+	@JoinColumn(name = "session_id")
+	private PokerSession session;
+
+	@Enumerated(value = STRING)
+	@Column(nullable = false)
+	private PokerSite site;
+
+	@Column(nullable = false)
+	private String handId;
 
 	@Enumerated(value = STRING)
 	private SessionType sessionType;
@@ -104,5 +126,9 @@ public class HandResult {
 
 	@Column(columnDefinition = "text")
 	private String rawHand;
+
+	HandResult storedIn(PokerSession session, UUID id) {
+		return toBuilder().id(id).userId(session.getUserId()).site(session.getSite()).session(session).build();
+	}
 
 }

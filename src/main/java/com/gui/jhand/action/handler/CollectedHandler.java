@@ -20,7 +20,7 @@ public class CollectedHandler implements ActionHandler {
 	@Override
 	public void handle(Action action, HandState state) {
 		if (state.getHeroName().equals(action.getPlayerName())) {
-			state.addTotalCollected(action.getAmount());
+			state.heroCollects(action.getAmount());
 		}
 	}
 

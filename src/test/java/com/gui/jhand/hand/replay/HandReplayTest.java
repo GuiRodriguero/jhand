@@ -5,10 +5,7 @@ import com.gui.jhand.core.poker.Board;
 import com.gui.jhand.core.utils.ChipsUtils;
 import com.gui.jhand.hand.HandResult;
 import com.gui.jhand.hand.Position;
-import com.gui.jhand.hand.replay.HandReplay.Result;
-import com.gui.jhand.hand.replay.HandReplay.Seat;
-import com.gui.jhand.hand.replay.HandReplay.Step;
-import com.gui.jhand.hand.replay.HandReplay.Street;
+import com.gui.jhand.hand.replay.HandReplay.*;
 import com.gui.jhand.parser.PokerStarsParser;
 import org.junit.jupiter.api.Test;
 
@@ -35,8 +32,8 @@ class HandReplayTest {
 
 		HandReplay replay = HandReplay.of(hand, parser.parse(heroAtBB()));
 
-		assertThat(replay).isEqualTo(new HandReplay(hand.getHandId(), hand.getSessionId(), hand.getSessionType(),
-				hand.getTime(), ChipsUtils.of("60"), 4, 2,
+		assertThat(replay).isEqualTo(new HandReplay(hand.getHandId(), hand.getSession().getId(),
+				hand.getSession().getExternalId(), hand.getSessionType(), hand.getTime(), ChipsUtils.of("60"), 4, 2,
 				List.of(new Seat(1, HERO, BB, chips("2870"), chips("47.83"), fromHandHistory("9c 2c"), true, true),
 						new Seat(2, "villain1", BTN, chips("1130"), chips("18.83"), null, false, true)),
 				List.of(new Street(PRE_FLOP, null, null, chips("0"),
@@ -54,7 +51,11 @@ class HandReplayTest {
 												chips("240"), chips("1070")),
 										step(HERO, BB, UNCALLED_BET_RETURNED, "120", "2.00", "120", "2810")))),
 				List.of(new Result(HERO, BB, chips("120"), chips("60"), chips("1.00"), fromHandHistory("9c 2c")),
-						new Result("villain1", BTN, chips("0"), chips("-60"), chips("-1.00"), null))));
+						new Result("villain1", BTN, chips("0"), chips("-60"), chips("-1.00"), null)),
+				new HeroSummary(hand.getPotType(), hand.getTotalPot(), hand.getStartingStack(), hand.getTotalInvested(),
+						hand.getHandRank(), hand.getAllInEquity(), hand.getAllInEvNetProfit(), hand.isVpip(),
+						hand.isPfr(), hand.isThreeBet(), hand.isFoldedToThreeBet(), hand.isStealAttempt(),
+						hand.isFoldedToSteal(), hand.isWentToShowdown())));
 	}
 
 	@Test

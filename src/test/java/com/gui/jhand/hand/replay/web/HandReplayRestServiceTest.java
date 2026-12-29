@@ -3,13 +3,17 @@ package com.gui.jhand.hand.replay.web;
 import com.gui.jhand.core.exception.ResourceNotFoundException;
 import com.gui.jhand.hand.replay.HandReplay;
 import com.gui.jhand.hand.replay.HandReplayQuery;
+import com.gui.jhand.user.CurrentUser;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static com.gui.jhand.TestBase.valid;
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -17,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(HandReplayRestService.class)
+@AutoConfigureMockMvc(addFilters = false)
 class HandReplayRestServiceTest {
 
 	@Autowired
@@ -25,10 +30,18 @@ class HandReplayRestServiceTest {
 	@MockitoBean
 	private HandReplayQuery query;
 
+	@MockitoBean
+	private CurrentUser currentUser;
+
+	@BeforeEach
+	void setUp() {
+		when(currentUser.getId()).thenReturn(USER_ID);
+	}
+
 	@Test
 	void should_get_hand_replay() throws Exception {
 		HandReplay replay = valid(HandReplay.class);
-		when(query.getReplay(replay.handId())).thenReturn(replay);
+		when(query.getReplay(USER_ID, replay.handId())).thenReturn(replay);
 
 		mockMvc.perform(get("/v1/hands/{handId}/replay", replay.handId()))
 			.andExpect(status().isOk())
@@ -40,12 +53,12 @@ class HandReplayRestServiceTest {
 				.value(replay.streets().getFirst().actions().getFirst().type().name()))
 			.andExpect(jsonPath("$.results[0].playerName").value(replay.results().getFirst().playerName()));
 
-		verify(query).getReplay(replay.handId());
+		verify(query).getReplay(USER_ID, replay.handId());
 	}
 
 	@Test
 	void should_return_not_found_when_hand_does_not_exist() throws Exception {
-		when(query.getReplay("Unknown")).thenThrow(new ResourceNotFoundException("Hand Unknown not found"));
+		when(query.getReplay(USER_ID, "Unknown")).thenThrow(new ResourceNotFoundException("Hand Unknown not found"));
 
 		mockMvc.perform(get("/v1/hands/{handId}/replay", "Unknown"))
 			.andExpect(status().isNotFound())

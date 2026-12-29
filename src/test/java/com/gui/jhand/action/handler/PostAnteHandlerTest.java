@@ -39,20 +39,20 @@ class PostAnteHandlerTest {
 		action = ActionTemplateLoader.validGui();
 		state = HandStateTemplateLoader.validGui();
 
-		BigDecimal totalInvestedBeforeHandle = state.getTotalInvested();
+		BigDecimal totalInvestedBeforeHandle = state.getHeroChips().getInvested();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTotalInvested()).isEqualTo(totalInvestedBeforeHandle.add(action.getAmount()));
+		assertThat(state.getHeroChips().getInvested()).isEqualTo(totalInvestedBeforeHandle.add(action.getAmount()));
 	}
 
 	@Test
 	void should_not_handle_when_player_is_different() {
 		state = HandStateTemplateLoader.validHeroDifferentFromAction(action.getPlayerName());
 
-		BigDecimal totalInvestedBeforeHandle = state.getTotalInvested();
+		BigDecimal totalInvestedBeforeHandle = state.getHeroChips().getInvested();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTotalInvested()).isEqualTo(totalInvestedBeforeHandle);
+		assertThat(state.getHeroChips().getInvested()).isEqualTo(totalInvestedBeforeHandle);
 	}
 
 }

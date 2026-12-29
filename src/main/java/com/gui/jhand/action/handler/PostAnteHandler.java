@@ -20,7 +20,7 @@ public class PostAnteHandler implements ActionHandler {
 	@Override
 	public void handle(Action action, HandState state) {
 		if (state.getHeroName().equals(action.getPlayerName())) {
-			state.addTotalInvested(action.getAmount());
+			state.heroPostsAnte(action.getAmount());
 		}
 	}
 

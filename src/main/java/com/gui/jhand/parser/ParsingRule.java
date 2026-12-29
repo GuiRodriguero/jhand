@@ -14,7 +14,7 @@ class ParsingRule {
 
 	private final ActionMapper mapper;
 
-	List<Action> tryMatch(String line, ParserContext context) {
+	List<Action> toActions(String line, ParserContext context) {
 		Matcher matcher = pattern.matcher(line);
 
 		return matcher.find() ? mapper.map(matcher, context, line) : List.of();

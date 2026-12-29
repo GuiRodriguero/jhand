@@ -1,10 +1,7 @@
 package com.gui.jhand.hand.replay.web;
 
 import com.gui.jhand.hand.replay.HandReplay;
-import com.gui.jhand.hand.replay.web.HandReplayResponse.ResultResponse;
-import com.gui.jhand.hand.replay.web.HandReplayResponse.SeatResponse;
-import com.gui.jhand.hand.replay.web.HandReplayResponse.StepResponse;
-import com.gui.jhand.hand.replay.web.HandReplayResponse.StreetResponse;
+import com.gui.jhand.hand.replay.web.HandReplayResponse.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,11 +17,20 @@ class HandReplayResponseTest {
 
 		HandReplayResponse response = HandReplayResponse.of(replay);
 
-		assertThat(response).isEqualTo(new HandReplayResponse(replay.handId(), replay.sessionId(),
-				replay.sessionType().name(), replay.time(), replay.blindValue(), replay.maxSeats(), replay.buttonSeat(),
-				replay.seats().stream().map(HandReplayResponseTest::seat).toList(),
-				replay.streets().stream().map(HandReplayResponseTest::street).toList(),
-				replay.results().stream().map(HandReplayResponseTest::result).toList()));
+		assertThat(response)
+			.isEqualTo(new HandReplayResponse(replay.handId(), replay.sessionId(), replay.sessionExternalId(),
+					replay.sessionType().name(), replay.time(), replay.blindValue(), replay.maxSeats(),
+					replay.buttonSeat(), replay.seats().stream().map(HandReplayResponseTest::seat).toList(),
+					replay.streets().stream().map(HandReplayResponseTest::street).toList(),
+					replay.results().stream().map(HandReplayResponseTest::result).toList(),
+					heroSummary(replay.heroSummary())));
+	}
+
+	private static HeroSummaryResponse heroSummary(HandReplay.HeroSummary summary) {
+		return new HeroSummaryResponse(summary.potType().name(), summary.totalPot(), summary.startingStack(),
+				summary.totalInvested(), summary.handRank().name(), summary.allInEquity(), summary.allInEvNetProfit(),
+				summary.vpip(), summary.pfr(), summary.threeBet(), summary.foldedToThreeBet(), summary.stealAttempt(),
+				summary.foldedToSteal(), summary.wentToShowdown());
 	}
 
 	private static SeatResponse seat(HandReplay.Seat seat) {

@@ -39,20 +39,20 @@ class CollectedHandlerTest {
 		action = ActionTemplateLoader.validGui();
 		state = HandStateTemplateLoader.validGui();
 
-		BigDecimal collectedBeforeHandle = state.getTotalCollected();
+		BigDecimal collectedBeforeHandle = state.getHeroChips().getCollected();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTotalCollected()).isEqualTo(collectedBeforeHandle.add(action.getAmount()));
+		assertThat(state.getHeroChips().getCollected()).isEqualTo(collectedBeforeHandle.add(action.getAmount()));
 	}
 
 	@Test
 	void should_not_handle_when_player_is_different() {
 		state = HandStateTemplateLoader.validHeroDifferentFromAction(action.getPlayerName());
 
-		BigDecimal collectedBeforeHandle = state.getTotalCollected();
+		BigDecimal collectedBeforeHandle = state.getHeroChips().getCollected();
 
 		assertThatCode(() -> handler.handle(action, state)).doesNotThrowAnyException();
-		assertThat(state.getTotalCollected()).isEqualTo(collectedBeforeHandle);
+		assertThat(state.getHeroChips().getCollected()).isEqualTo(collectedBeforeHandle);
 	}
 
 }

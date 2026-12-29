@@ -1,6 +1,7 @@
 package com.gui.jhand.hand.web;
 
 import com.gui.jhand.hand.HandImportService;
+import com.gui.jhand.user.CurrentUser;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.UUID;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.springframework.http.ResponseEntity.noContent;
@@ -22,9 +24,11 @@ public class HandImportRestService {
 
 	private final HandImportService importService;
 
+	private final CurrentUser currentUser;
+
 	@PostMapping("/import/batch")
-	public ResponseEntity<?> importHandHistories(@RequestParam("files") MultipartFile[] files,
-			@RequestParam("heroName") String heroName) {
+	public ResponseEntity<?> importHandHistories(@RequestParam("files") MultipartFile[] files) {
+		UUID userId = currentUser.getId();
 
 		Arrays.stream(files).parallel().filter(file -> !file.isEmpty()).forEach(file -> {
 
@@ -32,7 +36,7 @@ public class HandImportRestService {
 			String fileName = originalFilename.substring(originalFilename.lastIndexOf("/") + 1);
 
 			try {
-				importService.saveAllHandResultsFromFile(new String(file.getBytes(), UTF_8), fileName, heroName);
+				importService.saveAllHandResultsFromFile(userId, new String(file.getBytes(), UTF_8), fileName);
 			}
 			catch (IOException e) {
 				throw new RuntimeException("Error getting file content: ", e);

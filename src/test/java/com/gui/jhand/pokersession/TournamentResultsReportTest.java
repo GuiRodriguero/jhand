@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.identity;
 import static java.math.BigDecimal.ZERO;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,10 +28,13 @@ class TournamentResultsReportTest {
 		assertThat(report.total()).isEqualTo(new Summary(4, ChipsUtils.of("2.50"), ChipsUtils.of("9.37"),
 				ChipsUtils.of("6.87"), ChipsUtils.of("274.80"), ChipsUtils.of("75.00"), 2, ChipsUtils.of("1.72")));
 		assertThat(report.points()).containsExactly(
-				new Point(1, "T1", won.getStartTime(), ChipsUtils.of("5.17"), ChipsUtils.of("5.17")),
-				new Point(2, "T2", outOfTheMoney.getStartTime(), ChipsUtils.of("-0.50"), ChipsUtils.of("4.67")),
-				new Point(3, "T3", inTheMoney.getStartTime(), ChipsUtils.of("2.70"), ChipsUtils.of("7.37")),
-				new Point(4, "T4", spinWonWithoutPrize.getStartTime(), ChipsUtils.of("-0.50"), ChipsUtils.of("6.87")));
+				new Point(1, won.getId(), "T1", won.getStartTime(), ChipsUtils.of("5.17"), ChipsUtils.of("5.17")),
+				new Point(2, outOfTheMoney.getId(), "T2", outOfTheMoney.getStartTime(), ChipsUtils.of("-0.50"),
+						ChipsUtils.of("4.67")),
+				new Point(3, inTheMoney.getId(), "T3", inTheMoney.getStartTime(), ChipsUtils.of("2.70"),
+						ChipsUtils.of("7.37")),
+				new Point(4, spinWonWithoutPrize.getId(), "T4", spinWonWithoutPrize.getStartTime(),
+						ChipsUtils.of("-0.50"), ChipsUtils.of("6.87")));
 		assertThat(report.byBuyIn()).containsExactly(
 				new BuyInSummary(ChipsUtils.of("0.50"),
 						new Summary(3, ChipsUtils.of("1.50"), ChipsUtils.of("5.67"), ChipsUtils.of("4.17"),
@@ -59,7 +63,7 @@ class TournamentResultsReportTest {
 	private static TournamentPokerSession tournament(String sessionId, int day, String buyIn, String prize,
 			int finishPosition) {
 		Instant start = Instant.parse("2026-11-0%dT20:00:00Z".formatted(day));
-		return TournamentPokerSession.of(sessionId, 50, start, start.plusSeconds(3600),
+		return TournamentPokerSession.of(identity(sessionId), 50, start, start.plusSeconds(3600),
 				new TournamentResult(ChipsUtils.of(buyIn), ChipsUtils.of(prize), finishPosition, true));
 	}
 

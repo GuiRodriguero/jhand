@@ -13,8 +13,9 @@ class CashSessionResponseTest {
 		CashPokerSession entity = valid(CashPokerSession.class);
 
 		assertThat(CashSessionResponse.of(entity))
-			.isEqualTo(new CashSessionResponse(entity.getSessionId(), entity.getType().name(), entity.getHandCount(),
-					entity.getStartTime(), entity.getEndTime(), entity.getNetProfit(), entity.getBigBlind()));
+			.isEqualTo(new CashSessionResponse(entity.getId(), entity.getExternalId(), entity.getSite().name(),
+					entity.getHeroName(), entity.getType().name(), entity.getHandCount(), entity.getStartTime(),
+					entity.getEndTime(), entity.getNetProfit(), entity.getBigBlind()));
 	}
 
 }

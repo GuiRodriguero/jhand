@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.instancio.Select.field;
 import static org.mockito.Mockito.verify;
@@ -35,11 +36,11 @@ class ResultsReportQueryTest extends TestBase {
 		HandResultCriteria criteria = valid(HandResultCriteria.class);
 		List<HandOutcome> hands = List.of(handWith("As Kd"), handWith("Qh Qd"));
 		ZoneId zone = ZoneOffset.UTC;
-		when(handResultQuery.findAllOutcomes(criteria)).thenReturn(hands);
+		when(handResultQuery.findAllOutcomes(USER_ID, criteria)).thenReturn(hands);
 
-		assertThat(query.getReport(criteria, zone)).isEqualTo(ResultsReport.of(hands, zone));
+		assertThat(query.getReport(USER_ID, criteria, zone)).isEqualTo(ResultsReport.of(hands, zone));
 
-		verify(handResultQuery).findAllOutcomes(criteria);
+		verify(handResultQuery).findAllOutcomes(USER_ID, criteria);
 	}
 
 	private static HandOutcome handWith(String heroCards) {

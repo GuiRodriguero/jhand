@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @AllArgsConstructor
@@ -16,8 +17,8 @@ public class SessionHandStatsQuery {
 
 	private final HandResultQuery handResultQuery;
 
-	public SessionHandStats getStats(String sessionId) {
-		List<HandResult> hands = handResultQuery.findAllBySessionId(sessionId);
+	public SessionHandStats getStats(UUID userId, UUID sessionId) {
+		List<HandResult> hands = handResultQuery.findAllBySessionId(userId, sessionId);
 
 		if (hands.isEmpty()) {
 			throw new ResourceNotFoundException("Session %s not found".formatted(sessionId));

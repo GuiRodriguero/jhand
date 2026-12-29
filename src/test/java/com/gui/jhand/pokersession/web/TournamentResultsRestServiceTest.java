@@ -4,8 +4,11 @@ import com.gui.jhand.pokersession.TournamentResultsCriteria;
 import com.gui.jhand.pokersession.TournamentResultsQuery;
 import com.gui.jhand.pokersession.TournamentResultsReport;
 import com.gui.jhand.pokersession.TournamentResultsReport.Summary;
+import com.gui.jhand.user.CurrentUser;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -14,12 +17,14 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TournamentResultsRestService.class)
+@AutoConfigureMockMvc(addFilters = false)
 class TournamentResultsRestServiceTest {
 
 	private static final TournamentResultsReport REPORT = new TournamentResultsReport(
@@ -32,24 +37,32 @@ class TournamentResultsRestServiceTest {
 	@MockitoBean
 	private TournamentResultsQuery query;
 
+	@MockitoBean
+	private CurrentUser currentUser;
+
+	@BeforeEach
+	void setUp() {
+		when(currentUser.getId()).thenReturn(USER_ID);
+	}
+
 	@Test
 	void should_get_the_real_money_results_of_every_tournament_by_default() throws Exception {
 		TournamentResultsCriteria criteria = new TournamentResultsCriteria(true, null, null);
-		when(query.getReport(criteria)).thenReturn(REPORT);
+		when(query.getReport(USER_ID, criteria)).thenReturn(REPORT);
 
 		mockMvc.perform(get("/v1/tournament-results"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.tournaments").value(0))
 			.andExpect(jsonPath("$.byBuyIn").isEmpty());
 
-		verify(query).getReport(criteria);
+		verify(query).getReport(USER_ID, criteria);
 	}
 
 	@Test
 	void should_get_the_results_with_every_filter() throws Exception {
 		TournamentResultsCriteria criteria = new TournamentResultsCriteria(false, Instant.parse("2026-11-01T03:00:00Z"),
 				Instant.parse("2026-12-01T03:00:00Z"));
-		when(query.getReport(criteria)).thenReturn(REPORT);
+		when(query.getReport(USER_ID, criteria)).thenReturn(REPORT);
 
 		mockMvc
 			.perform(get("/v1/tournament-results").param("realMoney", "false")
@@ -57,7 +70,7 @@ class TournamentResultsRestServiceTest {
 				.param("to", "2026-12-01T03:00:00Z"))
 			.andExpect(status().isOk());
 
-		verify(query).getReport(criteria);
+		verify(query).getReport(USER_ID, criteria);
 	}
 
 	@Test

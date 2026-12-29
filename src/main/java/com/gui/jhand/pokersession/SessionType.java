@@ -16,10 +16,10 @@ public enum SessionType {
 
 	private final Pattern pattern;
 
-	private final UnaryOperator<String> sessionIdOf;
+	private final UnaryOperator<String> externalIdOf;
 
-	String toSessionId(String fileBaseName) {
-		return sessionIdOf.apply(fileBaseName);
+	String toExternalId(String fileBaseName) {
+		return externalIdOf.apply(fileBaseName);
 	}
 
 	public static SessionType fromFileName(String fileName) {

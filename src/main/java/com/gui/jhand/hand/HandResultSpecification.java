@@ -8,21 +8,28 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 import static org.springframework.util.StringUtils.hasText;
 
 class HandResultSpecification {
 
-	static Specification<HandResult> withFilters(HandResultFilter filter) {
+	static Specification<HandResult> withFilters(UUID userId, HandResultFilter filter) {
 		return (root, query, cb) -> {
 			List<Predicate> predicates = new ArrayList<>();
+
+			predicates.add(cb.equal(root.get("userId"), userId));
 
 			if (hasText(filter.handId())) {
 				predicates.add(cb.equal(root.get("handId"), filter.handId()));
 			}
 
-			if (hasText(filter.sessionId())) {
-				predicates.add(cb.equal(root.get("sessionId"), filter.sessionId()));
+			if (filter.sessionId() != null) {
+				predicates.add(cb.equal(root.get("session").get("id"), filter.sessionId()));
+			}
+
+			if (hasText(filter.sessionExternalId())) {
+				predicates.add(cb.equal(root.get("session").get("externalId"), filter.sessionExternalId()));
 			}
 
 			if (filter.sessionType() != null) {
@@ -41,14 +48,19 @@ class HandResultSpecification {
 			if (filter.position() != null) {
 				predicates.add(cb.equal(root.get("position"), filter.position()));
 			}
+			if (filter.site() != null) {
+				predicates.add(cb.equal(root.get("site"), filter.site()));
+			}
 
 			return cb.and(predicates.toArray(new Predicate[0]));
 		};
 	}
 
-	static Specification<HandResult> withCriteria(HandResultCriteria criteria) {
+	static Specification<HandResult> withCriteria(UUID userId, HandResultCriteria criteria) {
 		return (root, query, cb) -> {
 			List<Predicate> predicates = new ArrayList<>();
+
+			predicates.add(cb.equal(root.get("userId"), userId));
 
 			if (criteria.sessionType() != null) {
 				predicates.add(cb.equal(root.get("sessionType"), criteria.sessionType()));
@@ -64,6 +76,9 @@ class HandResultSpecification {
 
 			if (criteria.position() != null) {
 				predicates.add(cb.equal(root.get("position"), criteria.position()));
+			}
+			if (criteria.site() != null) {
+				predicates.add(cb.equal(root.get("site"), criteria.site()));
 			}
 
 			return cb.and(predicates.toArray(new Predicate[0]));

@@ -8,12 +8,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
 import java.util.List;
+import java.util.UUID;
 
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 class SessionHandStatsQueryTest extends TestBase {
+
+	private static final UUID SESSION_ID = UUID.fromString("00000000-0000-0000-0000-00000000000a");
 
 	@Mock
 	private HandResultQuery handResultQuery;
@@ -28,17 +32,17 @@ class SessionHandStatsQueryTest extends TestBase {
 	@Test
 	void should_get_stats() {
 		HandResult hand = valid(HandResult.class);
-		when(handResultQuery.findAllBySessionId("My Session")).thenReturn(List.of(hand));
+		when(handResultQuery.findAllBySessionId(USER_ID, SESSION_ID)).thenReturn(List.of(hand));
 
-		assertThat(query.getStats("My Session")).isEqualTo(SessionHandStats.of(List.of(SessionHand.of(hand))));
+		assertThat(query.getStats(USER_ID, SESSION_ID)).isEqualTo(SessionHandStats.of(List.of(SessionHand.of(hand))));
 	}
 
 	@Test
 	void should_throw_resource_not_found_exception_when_session_has_no_hands() {
-		when(handResultQuery.findAllBySessionId("Unknown")).thenReturn(List.of());
+		when(handResultQuery.findAllBySessionId(USER_ID, SESSION_ID)).thenReturn(List.of());
 
-		assertThatThrownBy(() -> query.getStats("Unknown")).isInstanceOf(ResourceNotFoundException.class)
-			.hasMessage("Session Unknown not found");
+		assertThatThrownBy(() -> query.getStats(USER_ID, SESSION_ID)).isInstanceOf(ResourceNotFoundException.class)
+			.hasMessage("Session %s not found".formatted(SESSION_ID));
 	}
 
 }

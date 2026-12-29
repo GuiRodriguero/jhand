@@ -6,16 +6,18 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static lombok.AccessLevel.PRIVATE;
 
 @NoArgsConstructor(access = PRIVATE)
 class TournamentPokerSessionSpecification {
 
-	static Specification<TournamentPokerSession> withCriteria(TournamentResultsCriteria criteria) {
+	static Specification<TournamentPokerSession> withCriteria(UUID userId, TournamentResultsCriteria criteria) {
 		return (root, query, cb) -> {
 			List<Predicate> predicates = new ArrayList<>();
 
+			predicates.add(cb.equal(root.get("userId"), userId));
 			predicates.add(cb.equal(root.get("realMoney"), criteria.realMoney()));
 
 			if (criteria.from() != null) {

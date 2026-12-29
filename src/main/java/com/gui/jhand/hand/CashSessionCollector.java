@@ -3,6 +3,7 @@ package com.gui.jhand.hand;
 import com.gui.jhand.action.Action;
 import com.gui.jhand.pokersession.CashPokerSession;
 import com.gui.jhand.pokersession.PokerSession;
+import com.gui.jhand.pokersession.SessionIdentity;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -25,8 +26,8 @@ class CashSessionCollector implements SessionCollector {
 	}
 
 	@Override
-	public PokerSession toSession(String sessionId, int handCount, Instant startTime, Instant endTime) {
-		return CashPokerSession.of(sessionId, handCount, startTime, endTime, netProfit, bigBlind);
+	public PokerSession toSession(SessionIdentity identity, int handCount, Instant startTime, Instant endTime) {
+		return CashPokerSession.of(identity, handCount, startTime, endTime, netProfit, bigBlind);
 	}
 
 }

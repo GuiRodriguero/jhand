@@ -19,8 +19,8 @@ class HandResultBuilder {
 
 	private final AllInEvResolver allInEvResolver;
 
-	HandResult build(List<Action> actions, String rawHand, String sessionId, SessionType sessionType, String heroName) {
-		HandState state = new HandState(heroName, sessionId);
+	HandResult build(List<Action> actions, String rawHand, SessionType sessionType, String heroName) {
+		HandState state = new HandState(heroName);
 
 		for (Action action : actions) {
 			if (action.getStreet() != state.getCurrentStreet()) {
@@ -35,28 +35,27 @@ class HandResultBuilder {
 
 		return HandResult.builder()
 			.handId(state.getHandId())
-			.sessionId(state.getSessionId())
 			.sessionType(sessionType)
 			.time(state.getTime())
 			.heroCards(state.getHeroCards())
 			.position(state.getHeroPosition())
 			.potType(state.getPotType())
 			.blindValue(state.getBlindValue())
-			.startingStack(state.getStartingStack())
-			.vpip(state.isVpip())
-			.pfr(state.isPfr())
+			.startingStack(state.getHeroChips().getStartingStack())
+			.vpip(state.getHeroPreFlop().isVpip())
+			.pfr(state.getHeroPreFlop().isPfr())
 			.sawFlop(state.isSawFlop())
 			.wentToShowdown(state.isWentToShowdown())
-			.threeBetOpportunity(state.isThreeBetOpportunity())
-			.threeBet(state.isThreeBet())
-			.facedThreeBet(state.isFacedThreeBet())
-			.foldedToThreeBet(state.isFoldedToThreeBet())
+			.threeBetOpportunity(state.getHeroPreFlop().isThreeBetOpportunity())
+			.threeBet(state.getHeroPreFlop().isThreeBet())
+			.facedThreeBet(state.getHeroPreFlop().isFacedThreeBet())
+			.foldedToThreeBet(state.getHeroPreFlop().isFoldedToThreeBet())
 			.stealOpportunity(state.isStealOpportunity())
 			.stealAttempt(state.isStealAttempt())
 			.facedSteal(state.isFacedSteal())
 			.foldedToSteal(state.isFoldedToSteal())
-			.totalInvested(state.getTotalInvested())
-			.totalCollected(state.getTotalCollected())
+			.totalInvested(state.getHeroChips().getInvested())
+			.totalCollected(state.getHeroChips().getCollected())
 			.netProfit(state.getNetProfit())
 			.netProfitInBb(state.getNetProfitInBb())
 			.allInEquity(allInEquity)

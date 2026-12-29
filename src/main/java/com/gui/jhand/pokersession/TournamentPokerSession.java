@@ -30,18 +30,18 @@ public class TournamentPokerSession extends PokerSession {
 
 	private Boolean realMoney;
 
-	private TournamentPokerSession(String sessionId, Integer handCount, Instant startTime, Instant endTime,
+	private TournamentPokerSession(SessionIdentity identity, Integer handCount, Instant startTime, Instant endTime,
 			TournamentResult result) {
-		super(sessionId, TOURNAMENT, handCount, startTime, endTime, result.netProfit());
+		super(identity, TOURNAMENT, handCount, startTime, endTime, result.netProfit());
 		this.buyIn = result.buyIn();
 		this.prize = result.prize();
 		this.finishPosition = result.finishPosition();
 		this.realMoney = result.realMoney();
 	}
 
-	public static TournamentPokerSession of(String sessionId, Integer handCount, Instant startTime, Instant endTime,
-			TournamentResult result) {
-		return new TournamentPokerSession(sessionId, handCount, startTime, endTime, result);
+	public static TournamentPokerSession of(SessionIdentity identity, Integer handCount, Instant startTime,
+			Instant endTime, TournamentResult result) {
+		return new TournamentPokerSession(identity, handCount, startTime, endTime, result);
 	}
 
 	public TournamentOutcome getOutcome() {
@@ -49,11 +49,11 @@ public class TournamentPokerSession extends PokerSession {
 	}
 
 	@Override
-	protected PokerSession mergeWith(PokerSession previous) {
+	protected PokerSession mergeResultWith(PokerSession previous) {
 		if (!(previous instanceof TournamentPokerSession previousTournament)) {
 			return this;
 		}
-		return of(getSessionId(), getHandCount(), getStartTime(), getEndTime(),
+		return of(getIdentity(), getHandCount(), getStartTime(), getEndTime(),
 				toResult().mergeWith(previousTournament.toResult()));
 	}
 

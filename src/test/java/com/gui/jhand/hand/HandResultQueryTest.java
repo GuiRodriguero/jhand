@@ -13,7 +13,9 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
+import static com.gui.jhand.pokersession.SessionIdentityTemplateLoader.USER_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,6 +23,8 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 
 class HandResultQueryTest extends TestBase {
+
+	private static final UUID SESSION_ID = UUID.fromString("00000000-0000-0000-0000-00000000000a");
 
 	@Mock
 	private HandResultRepository repository;
@@ -41,7 +45,7 @@ class HandResultQueryTest extends TestBase {
 
 		when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
 
-		assertThat(query.getHandsPaginated(filter, pageable)).isEqualTo(page);
+		assertThat(query.getHandsPaginated(USER_ID, filter, pageable)).isEqualTo(page);
 
 		InOrder inOrder = inOrder(repository);
 		inOrder.verify(repository).findAll(any(Specification.class), any(Pageable.class));
@@ -51,12 +55,12 @@ class HandResultQueryTest extends TestBase {
 	@Test
 	void should_find_all_hands_of_a_session() {
 		List<HandResult> hands = List.of(valid(HandResult.class));
-		when(repository.findAllBySessionIdOrderByTimeAscHandIdAsc("My Session")).thenReturn(hands);
+		when(repository.findAllByUserIdAndSessionIdOrderByTimeAscHandIdAsc(USER_ID, SESSION_ID)).thenReturn(hands);
 
-		assertThat(query.findAllBySessionId("My Session")).isEqualTo(hands);
+		assertThat(query.findAllBySessionId(USER_ID, SESSION_ID)).isEqualTo(hands);
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findAllBySessionIdOrderByTimeAscHandIdAsc("My Session");
+		inOrder.verify(repository).findAllByUserIdAndSessionIdOrderByTimeAscHandIdAsc(USER_ID, SESSION_ID);
 		inOrder.verifyNoMoreInteractions();
 	}
 
@@ -65,7 +69,7 @@ class HandResultQueryTest extends TestBase {
 		List<HandOutcome> outcomes = List.of(valid(HandOutcome.class));
 		when(repository.findBy(any(Specification.class), any())).thenReturn(outcomes);
 
-		assertThat(query.findAllOutcomes(valid(HandResultCriteria.class))).isEqualTo(outcomes);
+		assertThat(query.findAllOutcomes(USER_ID, valid(HandResultCriteria.class))).isEqualTo(outcomes);
 
 		InOrder inOrder = inOrder(repository);
 		inOrder.verify(repository).findBy(any(Specification.class), any());
@@ -75,24 +79,25 @@ class HandResultQueryTest extends TestBase {
 	@Test
 	void should_find_hand_by_id() {
 		HandResult hand = valid(HandResult.class);
-		when(repository.findById(hand.getHandId())).thenReturn(Optional.of(hand));
+		when(repository.findFirstByUserIdAndHandIdOrderByIdAsc(USER_ID, hand.getHandId()))
+			.thenReturn(Optional.of(hand));
 
-		assertThat(query.findById(hand.getHandId())).isEqualTo(hand);
+		assertThat(query.findByHandId(USER_ID, hand.getHandId())).isEqualTo(hand);
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findById(hand.getHandId());
+		inOrder.verify(repository).findFirstByUserIdAndHandIdOrderByIdAsc(USER_ID, hand.getHandId());
 		inOrder.verifyNoMoreInteractions();
 	}
 
 	@Test
 	void should_throw_not_found_exception_when_hand_does_not_exist() {
-		when(repository.findById("Unknown")).thenReturn(Optional.empty());
+		when(repository.findFirstByUserIdAndHandIdOrderByIdAsc(USER_ID, "Unknown")).thenReturn(Optional.empty());
 
-		assertThatThrownBy(() -> query.findById("Unknown")).isInstanceOf(ResourceNotFoundException.class)
+		assertThatThrownBy(() -> query.findByHandId(USER_ID, "Unknown")).isInstanceOf(ResourceNotFoundException.class)
 			.hasMessage("Hand Unknown not found");
 
 		InOrder inOrder = inOrder(repository);
-		inOrder.verify(repository).findById("Unknown");
+		inOrder.verify(repository).findFirstByUserIdAndHandIdOrderByIdAsc(USER_ID, "Unknown");
 		inOrder.verifyNoMoreInteractions();
 	}
 
