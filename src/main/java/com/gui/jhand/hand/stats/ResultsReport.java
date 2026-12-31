@@ -21,12 +21,15 @@ import static java.util.stream.Collectors.*;
 public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb, BigDecimal wonWithShowdownInBb,
 		BigDecimal wonWithoutShowdownInBb, BigDecimal bbPer100, BigDecimal evBbPer100, HeroStats stats,
 		List<Point> points, List<Breakdown<Position>> byPosition, List<Breakdown<PotType>> byPotType,
-		List<Breakdown<YearMonth>> byMonth, List<Breakdown<StackDepth>> byStackDepth,
+		List<Breakdown<YearMonth>> byMonth, List<Breakdown<StackDepth>> byStackDepth, List<Breakdown<VsRaise>> vsRaise,
 		List<Breakdown<StartingHand>> heatmap) {
 
 	static final int MAX_POINTS = 1000;
 
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+	private static final Comparator<VsRaise> BY_DEPTH_AND_DECISION = Comparator.comparing(VsRaise::stackDepth)
+		.thenComparing(VsRaise::decision);
 
 	public ResultsReport {
 		points = List.copyOf(points);
@@ -34,11 +37,16 @@ public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal allInE
 		byPotType = List.copyOf(byPotType);
 		byMonth = List.copyOf(byMonth);
 		byStackDepth = List.copyOf(byStackDepth);
+		vsRaise = List.copyOf(vsRaise);
 		heatmap = List.copyOf(heatmap);
 	}
 
 	public record Point(int handNumber, String handId, Instant time, BigDecimal winLossInBb, BigDecimal allInEvInBb,
 			BigDecimal wonWithShowdownInBb, BigDecimal wonWithoutShowdownInBb) {
+
+	}
+
+	public record VsRaise(StackDepth stackDepth, VsRaiseDecision decision) {
 
 	}
 
@@ -79,9 +87,15 @@ public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal allInE
 				breakdown(hands, HandOutcome::position, () -> new EnumMap<>(Position.class)),
 				breakdown(hands, HandOutcome::potType, () -> new EnumMap<>(PotType.class)),
 				breakdown(hands, hand -> YearMonth.from(hand.time().atZone(zone)), TreeMap::new),
-				breakdown(hands, hand -> StackDepth.of(hand.startingStack(), hand.blindValue()),
-						() -> new EnumMap<>(StackDepth.class)),
+				breakdown(hands, ResultsReport::stackDepth, () -> new EnumMap<>(StackDepth.class)),
+				breakdown(hands.stream().filter(HandOutcome::threeBetOpportunity).toList(),
+						hand -> new VsRaise(stackDepth(hand), VsRaiseDecision.of(hand)),
+						() -> new TreeMap<>(BY_DEPTH_AND_DECISION)),
 				heatmap(hands));
+	}
+
+	private static StackDepth stackDepth(HandOutcome hand) {
+		return StackDepth.of(hand.startingStack(), hand.blindValue());
 	}
 
 	private static List<Breakdown<StartingHand>> heatmap(List<HandOutcome> hands) {

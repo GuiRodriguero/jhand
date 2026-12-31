@@ -5,6 +5,7 @@ import com.gui.jhand.hand.Position;
 import com.gui.jhand.hand.PotType;
 import com.gui.jhand.hand.stats.ResultsReport;
 import com.gui.jhand.hand.stats.ResultsReport.Breakdown;
+import com.gui.jhand.hand.stats.ResultsReport.VsRaise;
 import com.gui.jhand.hand.stats.StackDepth;
 
 import java.math.BigDecimal;
@@ -16,7 +17,7 @@ public record ResultsReportResponse(int hands, BigDecimal winLossInBb, BigDecima
 		BigDecimal wonWithShowdownInBb, BigDecimal wonWithoutShowdownInBb, BigDecimal bbPer100, BigDecimal evBbPer100,
 		HeroStatsResponse stats, List<PointResponse> points, List<PositionResponse> byPosition,
 		List<PotTypeResponse> byPotType, List<MonthResponse> byMonth, List<StackDepthResponse> byStackDepth,
-		List<HeatmapCellResponse> heatmap) {
+		List<VsRaiseResponse> vsRaise, List<HeatmapCellResponse> heatmap) {
 
 	public record PointResponse(int handNumber, String handId, Instant time, BigDecimal winLossInBb,
 			BigDecimal allInEvInBb, BigDecimal wonWithShowdownInBb, BigDecimal wonWithoutShowdownInBb) {
@@ -68,6 +69,17 @@ public record ResultsReportResponse(int hands, BigDecimal winLossInBb, BigDecima
 
 	}
 
+	public record VsRaiseResponse(String stackDepth, String decision, int hands, BigDecimal winLossInBb,
+			BigDecimal allInEvInBb, BigDecimal bbPer100, BigDecimal evBbPer100) {
+
+		static VsRaiseResponse of(Breakdown<VsRaise> breakdown) {
+			return new VsRaiseResponse(breakdown.key().stackDepth().name(), breakdown.key().decision().name(),
+					breakdown.hands(), breakdown.winLossInBb(), breakdown.allInEvInBb(), breakdown.bbPer100(),
+					breakdown.evBbPer100());
+		}
+
+	}
+
 	public record HeatmapCellResponse(String hand, int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb,
 			BigDecimal bbPer100, BigDecimal evBbPer100) {
 
@@ -86,6 +98,7 @@ public record ResultsReportResponse(int hands, BigDecimal winLossInBb, BigDecima
 				report.byPotType().stream().map(PotTypeResponse::of).toList(),
 				report.byMonth().stream().map(MonthResponse::of).toList(),
 				report.byStackDepth().stream().map(StackDepthResponse::of).toList(),
+				report.vsRaise().stream().map(VsRaiseResponse::of).toList(),
 				report.heatmap().stream().map(HeatmapCellResponse::of).toList());
 	}
 
