@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-import static com.gui.jhand.equity.ShowdownEvaluator.evaluate;
+import static com.gui.jhand.evaluator.HandEvaluator.encode;
 
 @Component
 final class TurnEquityCalculation implements EquityCalculationStrategy {
@@ -19,7 +19,11 @@ final class TurnEquityCalculation implements EquityCalculationStrategy {
 	@Override
 	public EquityResult calculate(PocketCards hero, PocketCards villain, List<Card> board, List<Card> remaining) {
 		EquityCounter counter = new EquityCounter();
-		remaining.stream().map(riverCard -> evaluate(hero, villain, board, riverCard)).forEach(counter::add);
+		ShowdownEvaluator showdown = new ShowdownEvaluator(hero, villain, board, 1);
+
+		for (int riverCard : encode(remaining)) {
+			counter.add(showdown.evaluate(riverCard));
+		}
 		return counter.toResult();
 	}
 

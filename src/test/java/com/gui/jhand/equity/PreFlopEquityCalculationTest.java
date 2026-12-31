@@ -14,6 +14,7 @@ import java.util.Random;
 import static com.gui.jhand.core.poker.PocketCards.fromHandHistory;
 import static com.gui.jhand.equity.Deck.collectDeadCards;
 import static com.gui.jhand.equity.Deck.remainingCards;
+import static com.gui.jhand.evaluator.HandEvaluator.encode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
@@ -47,16 +48,16 @@ class PreFlopEquityCalculationTest extends TestBase {
 	void should_draw_distinct_runout_cards_keeping_deck_as_permutation() {
 		List<Card> remaining = remainingCards(
 				collectDeadCards(fromHandHistory("As Ad"), fromHandHistory("Kc Kd"), Board.of()));
-		Card[] deck = remaining.toArray(Card[]::new);
-		Card[] runout = new Card[5];
+		int[] deck = encode(remaining);
+		int[] runout = new int[5];
 		Random random = new Random(42);
 
 		for (int i = 0; i < 1000; i++) {
 			PreFlopEquityCalculation.drawRunout(deck, runout, random);
 
-			assertThat(runout).doesNotHaveDuplicates().doesNotContainNull();
-			assertThat(remaining).contains(runout);
-			assertThat(deck).containsExactlyInAnyOrderElementsOf(remaining);
+			assertThat(runout).doesNotHaveDuplicates();
+			assertThat(encode(remaining)).contains(runout);
+			assertThat(deck).containsExactlyInAnyOrder(encode(remaining));
 		}
 	}
 
@@ -64,15 +65,15 @@ class PreFlopEquityCalculationTest extends TestBase {
 	void should_draw_each_card_with_uniform_frequency() {
 		List<Card> remaining = remainingCards(
 				collectDeadCards(fromHandHistory("As Ad"), fromHandHistory("Kc Kd"), Board.of()));
-		Card[] deck = remaining.toArray(Card[]::new);
-		Card[] runout = new Card[5];
+		int[] deck = encode(remaining);
+		int[] runout = new int[5];
 		Random random = new Random(7);
-		Map<Card, Integer> frequency = new HashMap<>();
+		Map<Integer, Integer> frequency = new HashMap<>();
 		int draws = 48_000;
 
 		for (int i = 0; i < draws; i++) {
 			PreFlopEquityCalculation.drawRunout(deck, runout, random);
-			for (Card card : runout) {
+			for (int card : runout) {
 				frequency.merge(card, 1, Integer::sum);
 			}
 		}

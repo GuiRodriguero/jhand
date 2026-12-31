@@ -50,6 +50,15 @@ class HandStateTest extends TestBase {
 	}
 
 	@Test
+	void should_reset_the_street_betting_on_a_new_street() {
+		handState.recordStreetAggression("villain");
+
+		handState.updateCurrentStreet(TURN);
+
+		assertThat(handState.getStreetBetting()).isEqualTo(new StreetBetting());
+	}
+
+	@Test
 	void should_set_the_hero_starting_stack() {
 		HeroChips expected = new HeroChips();
 		expected.startWith(ChipsUtils.of(1500.0));
@@ -191,6 +200,46 @@ class HandStateTest extends TestBase {
 		handState.heroFacesThreeBet(true);
 
 		assertThat(handState.getHeroPreFlop()).isEqualTo(expected);
+	}
+
+	@Test
+	void should_record_a_street_aggression() {
+		StreetBetting expected = new StreetBetting();
+		expected.recordAggression("villain");
+
+		handState.recordStreetAggression("villain");
+
+		assertThat(handState.getStreetBetting()).isEqualTo(expected);
+	}
+
+	@Test
+	void should_record_the_hero_cbet_opportunity() {
+		HeroPostFlopDecisions expected = new HeroPostFlopDecisions();
+		expected.haveCbetOpportunity(true);
+
+		handState.heroHasCbetOpportunity(true);
+
+		assertThat(handState.getHeroPostFlop()).isEqualTo(expected);
+	}
+
+	@Test
+	void should_record_the_hero_facing_a_cbet() {
+		HeroPostFlopDecisions expected = new HeroPostFlopDecisions();
+		expected.faceCbet(true);
+
+		handState.heroFacesCbet(true);
+
+		assertThat(handState.getHeroPostFlop()).isEqualTo(expected);
+	}
+
+	@Test
+	void should_record_the_hero_facing_a_river_bet() {
+		HeroPostFlopDecisions expected = new HeroPostFlopDecisions();
+		expected.faceRiverBet(true);
+
+		handState.heroFacesRiverBet(true);
+
+		assertThat(handState.getHeroPostFlop()).isEqualTo(expected);
 	}
 
 	@Test

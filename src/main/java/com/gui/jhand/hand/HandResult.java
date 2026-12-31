@@ -82,6 +82,8 @@ public class HandResult {
 
 	private boolean threeBet;
 
+	private boolean flatCall;
+
 	private boolean facedThreeBet;
 
 	private boolean foldedToThreeBet;
@@ -93,6 +95,18 @@ public class HandResult {
 	private boolean facedSteal;
 
 	private boolean foldedToSteal;
+
+	private boolean cbetOpportunity;
+
+	private boolean cbet;
+
+	private boolean facedCbet;
+
+	private boolean foldedToCbet;
+
+	private boolean facedRiverBet;
+
+	private boolean calledRiverBet;
 
 	@Column(precision = 12, scale = 2)
 	private BigDecimal totalInvested;

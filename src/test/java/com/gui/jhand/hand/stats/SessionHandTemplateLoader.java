@@ -22,12 +22,13 @@ class SessionHandTemplateLoader {
 			.create();
 	}
 
-	static SessionHand threeBetHand(boolean opportunity, boolean threeBet, boolean facedThreeBet,
+	static SessionHand threeBetHand(boolean opportunity, boolean threeBet, boolean flatCall, boolean facedThreeBet,
 			boolean foldedToThreeBet) {
 		return Instancio.of(SessionHand.class)
 			.set(field(SessionHand::blindValue), ChipsUtils.of("0.02"))
 			.set(field(SessionHand::threeBetOpportunity), opportunity)
 			.set(field(SessionHand::threeBet), threeBet)
+			.set(field(SessionHand::flatCall), flatCall)
 			.set(field(SessionHand::facedThreeBet), facedThreeBet)
 			.set(field(SessionHand::foldedToThreeBet), foldedToThreeBet)
 			.create();
@@ -40,6 +41,25 @@ class SessionHandTemplateLoader {
 			.set(field(SessionHand::stealAttempt), attempt)
 			.set(field(SessionHand::facedSteal), facedSteal)
 			.set(field(SessionHand::foldedToSteal), foldedToSteal)
+			.create();
+	}
+
+	static SessionHand cbetHand(boolean opportunity, boolean cbet, boolean facedCbet, boolean foldedToCbet) {
+		return Instancio.of(SessionHand.class)
+			.set(field(SessionHand::blindValue), ChipsUtils.of("0.02"))
+			.set(field(SessionHand::cbetOpportunity), opportunity)
+			.set(field(SessionHand::cbet), cbet)
+			.set(field(SessionHand::facedCbet), facedCbet)
+			.set(field(SessionHand::foldedToCbet), foldedToCbet)
+			.create();
+	}
+
+	static SessionHand riverHand(boolean facedRiverBet, boolean calledRiverBet, String totalCollected) {
+		return Instancio.of(SessionHand.class)
+			.set(field(SessionHand::blindValue), ChipsUtils.of("0.02"))
+			.set(field(SessionHand::facedRiverBet), facedRiverBet)
+			.set(field(SessionHand::calledRiverBet), calledRiverBet)
+			.set(field(SessionHand::totalCollected), ChipsUtils.of(totalCollected))
 			.create();
 	}
 

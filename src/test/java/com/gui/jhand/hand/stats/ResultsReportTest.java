@@ -8,8 +8,10 @@ import com.gui.jhand.hand.Position;
 import com.gui.jhand.hand.PotType;
 import com.gui.jhand.hand.stats.ResultsReport.Breakdown;
 import com.gui.jhand.hand.stats.ResultsReport.Point;
+import com.gui.jhand.hand.stats.ResultsReport.VsRaise;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -21,6 +23,10 @@ import static com.gui.jhand.hand.Position.BB;
 import static com.gui.jhand.hand.Position.BTN;
 import static com.gui.jhand.hand.PotType.SINGLE_RAISED;
 import static com.gui.jhand.hand.PotType.THREE_BET;
+import static com.gui.jhand.hand.stats.StackDepth.OVER_40_BB;
+import static com.gui.jhand.hand.stats.StackDepth.UNDER_12_BB;
+import static com.gui.jhand.hand.stats.VsRaiseDecision.FLAT;
+import static com.gui.jhand.hand.stats.VsRaiseDecision.FOLD;
 import static java.math.BigDecimal.ZERO;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,6 +50,8 @@ class ResultsReportTest {
 		assertThat(report.wonWithoutShowdownInBb()).isEqualTo(ChipsUtils.of("-2.00"));
 		assertThat(report.bbPer100()).isEqualTo(ChipsUtils.of("266.67"));
 		assertThat(report.evBbPer100()).isEqualTo(ChipsUtils.of("133.33"));
+		assertThat(report.stats())
+			.isEqualTo(HeroStats.of(List.of(luckyAllIn, lostWithoutShowdown, wonWithoutShowdown)));
 		assertThat(report.points()).containsExactly(
 				new Point(1, "1", luckyAllIn.time(), ChipsUtils.of("10.00"), ChipsUtils.of("6.00"),
 						ChipsUtils.of("10.00"), ZERO),
@@ -90,8 +98,8 @@ class ResultsReportTest {
 		HandOutcome aceKingOffsuit = hand("1", "As Kd", "10.00");
 		HandOutcome kingAceOffsuit = hand("2", "Kh Ac", "-4.00");
 		HandOutcome queens = hand("3", "Qh Qd", "2.00");
-		HandOutcome withoutCards = new HandOutcome("4", Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED, null,
-				ChipsUtils.of("1.00"), ChipsUtils.of("1.00"), false);
+		HandOutcome withoutCards = outcome("4", Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED, null,
+				ChipsUtils.of(1500.0), ChipsUtils.of("1.00"), ChipsUtils.of("1.00"), false);
 
 		ResultsReport report = ResultsReport.of(List.of(aceKingOffsuit, kingAceOffsuit, queens, withoutCards),
 				ZoneOffset.UTC);
@@ -106,11 +114,47 @@ class ResultsReportTest {
 	}
 
 	@Test
+	void should_break_down_by_starting_stack_depth_in_big_blinds() {
+		HandOutcome shortStack = stackHand("1", 1100.0, "3.00");
+		HandOutcome anotherShortStack = stackHand("2", 900.0, "-1.00");
+		HandOutcome deepStack = stackHand("3", 5000.0, "-4.00");
+
+		ResultsReport report = ResultsReport.of(List.of(shortStack, deepStack, anotherShortStack), ZoneOffset.UTC);
+
+		assertThat(report.byStackDepth()).containsExactly(
+				new Breakdown<>(StackDepth.UNDER_12_BB, 2, ChipsUtils.of("2.00"), ChipsUtils.of("2.00"),
+						ChipsUtils.of("100.00"), ChipsUtils.of("100.00")),
+				new Breakdown<>(StackDepth.OVER_40_BB, 1, ChipsUtils.of("-4.00"), ChipsUtils.of("-4.00"),
+						ChipsUtils.of("-400.00"), ChipsUtils.of("-400.00")));
+	}
+
+	@Test
+	void should_break_down_the_decisions_facing_one_raise_by_stack_depth() {
+		HandOutcome deepFold = vsRaiseHand("1", 5000.0, false, false, "-1.00");
+		HandOutcome shortThreeBet = vsRaiseHand("2", 1000.0, true, false, "3.00");
+		HandOutcome shortFlat = vsRaiseHand("3", 1000.0, false, true, "-2.00");
+		HandOutcome anotherShortThreeBet = vsRaiseHand("4", 900.0, true, false, "1.00");
+		HandOutcome unraised = stackHand("5", 1000.0, "5.00");
+
+		ResultsReport report = ResultsReport
+			.of(List.of(deepFold, shortThreeBet, shortFlat, anotherShortThreeBet, unraised), ZoneOffset.UTC);
+
+		assertThat(report.vsRaise()).containsExactly(
+				new Breakdown<>(new VsRaise(UNDER_12_BB, FLAT), 1, ChipsUtils.of("-2.00"), ChipsUtils.of("-2.00"),
+						ChipsUtils.of("-200.00"), ChipsUtils.of("-200.00")),
+				new Breakdown<>(new VsRaise(UNDER_12_BB, VsRaiseDecision.THREE_BET), 2, ChipsUtils.of("4.00"),
+						ChipsUtils.of("4.00"), ChipsUtils.of("200.00"), ChipsUtils.of("200.00")),
+				new Breakdown<>(new VsRaise(OVER_40_BB, FOLD), 1, ChipsUtils.of("-1.00"), ChipsUtils.of("-1.00"),
+						ChipsUtils.of("-100.00"), ChipsUtils.of("-100.00")));
+	}
+
+	@Test
 	void should_report_nothing_without_hands() {
 		ResultsReport report = ResultsReport.of(List.of(), ZoneOffset.UTC);
 
-		assertThat(report).isEqualTo(new ResultsReport(0, ZERO, ZERO, ZERO, ZERO, null, null, List.of(), List.of(),
-				List.of(), List.of(),
+		assertThat(report).isEqualTo(new ResultsReport(0, ZERO, ZERO, ZERO, ZERO, null, null,
+				new HeroStats(null, null, null, null, null, null, null, null, null, null, null, null, null, null),
+				List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
 				StartingHand.grid().stream().map(hand -> new Breakdown<>(hand, 0, ZERO, ZERO, null, null)).toList()));
 	}
 
@@ -123,15 +167,39 @@ class ResultsReportTest {
 	}
 
 	private static HandOutcome hand(String handId, String heroCards, String netProfitInBb) {
-		return new HandOutcome(handId, Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED,
-				PocketCards.fromHandHistory(heroCards), ChipsUtils.of(netProfitInBb), ChipsUtils.of(netProfitInBb),
-				false);
+		return outcome(handId, Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED,
+				PocketCards.fromHandHistory(heroCards), ChipsUtils.of(1500.0), ChipsUtils.of(netProfitInBb),
+				ChipsUtils.of(netProfitInBb), false);
 	}
 
 	private static HandOutcome hand(String handId, String time, Position position, PotType potType,
 			String netProfitInBb, String allInEvNetProfitInBb, boolean wentToShowdown) {
-		return new HandOutcome(handId, Instant.parse(time), position, potType, PocketCards.fromHandHistory("As Kd"),
-				ChipsUtils.of(netProfitInBb), ChipsUtils.of(allInEvNetProfitInBb), wentToShowdown);
+		return outcome(handId, Instant.parse(time), position, potType, PocketCards.fromHandHistory("As Kd"),
+				ChipsUtils.of(1500.0), ChipsUtils.of(netProfitInBb), ChipsUtils.of(allInEvNetProfitInBb),
+				wentToShowdown);
+	}
+
+	private static HandOutcome stackHand(String handId, double startingStack, String netProfitInBb) {
+		return outcome(handId, Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED,
+				PocketCards.fromHandHistory("As Kd"), ChipsUtils.of(startingStack), ChipsUtils.of(netProfitInBb),
+				ChipsUtils.of(netProfitInBb), false);
+	}
+
+	private static HandOutcome vsRaiseHand(String handId, double startingStack, boolean threeBet, boolean flatCall,
+			String netProfitInBb) {
+		return new HandOutcome(handId, Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED,
+				PocketCards.fromHandHistory("As Kd"), ChipsUtils.of(startingStack), ChipsUtils.of(100.0),
+				ChipsUtils.of(netProfitInBb), ChipsUtils.of(netProfitInBb), ZERO, threeBet || flatCall, threeBet, true,
+				threeBet, flatCall, false, false, false, false, false, false, false, false, false, false, false, false,
+				false, false);
+	}
+
+	private static HandOutcome outcome(String handId, Instant time, Position position, PotType potType,
+			PocketCards heroCards, BigDecimal startingStack, BigDecimal netProfitInBb, BigDecimal allInEvNetProfitInBb,
+			boolean wentToShowdown) {
+		return new HandOutcome(handId, time, position, potType, heroCards, startingStack, ChipsUtils.of(100.0),
+				netProfitInBb, allInEvNetProfitInBb, ZERO, false, false, false, false, false, false, false, false,
+				false, false, false, false, false, false, false, false, false, wentToShowdown, wentToShowdown);
 	}
 
 }

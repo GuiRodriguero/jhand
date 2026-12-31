@@ -1,6 +1,8 @@
 package com.gui.jhand.hand.stats.web;
 
+import com.gui.jhand.TestBase;
 import com.gui.jhand.hand.HandResultCriteria;
+import com.gui.jhand.hand.stats.HeroStats;
 import com.gui.jhand.hand.stats.ResultsReport;
 import com.gui.jhand.hand.stats.ResultsReportQuery;
 import com.gui.jhand.user.CurrentUser;
@@ -31,7 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ResultsRestServiceTest {
 
 	private static final ResultsReport REPORT = new ResultsReport(0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-			BigDecimal.ZERO, null, null, List.of(), List.of(), List.of(), List.of(), List.of());
+			BigDecimal.ZERO, null, null, TestBase.valid(HeroStats.class), List.of(), List.of(), List.of(), List.of(),
+			List.of(), List.of(), List.of());
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -63,6 +66,7 @@ class ResultsRestServiceTest {
 				.param("zone", "America/Sao_Paulo"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.hands").value(0))
+			.andExpect(jsonPath("$.stats.vpipPercentage").exists())
 			.andExpect(jsonPath("$.points").isEmpty());
 
 		verify(query).getReport(USER_ID, criteria, zone);

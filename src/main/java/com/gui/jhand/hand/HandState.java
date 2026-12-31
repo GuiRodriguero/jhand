@@ -53,6 +53,10 @@ public class HandState {
 
 	private final SummarySeats summarySeats = new SummarySeats();
 
+	private final StreetBetting streetBetting = new StreetBetting();
+
+	private final HeroPostFlopDecisions heroPostFlop = new HeroPostFlopDecisions();
+
 	public HandState(String heroName) {
 		this.heroName = heroName;
 	}
@@ -60,6 +64,7 @@ public class HandState {
 	public void updateCurrentStreet(ActionStreet street) {
 		this.currentStreet = street;
 		this.heroChips.newStreet();
+		this.streetBetting.newStreet();
 	}
 
 	public void setHeroStartingStack(BigDecimal stack) {
@@ -116,6 +121,22 @@ public class HandState {
 
 	public void heroFacesThreeBet(boolean folded) {
 		this.heroPreFlop.faceThreeBet(folded);
+	}
+
+	public void recordStreetAggression(String playerName) {
+		this.streetBetting.recordAggression(playerName);
+	}
+
+	public void heroHasCbetOpportunity(boolean bet) {
+		this.heroPostFlop.haveCbetOpportunity(bet);
+	}
+
+	public void heroFacesCbet(boolean folded) {
+		this.heroPostFlop.faceCbet(folded);
+	}
+
+	public void heroFacesRiverBet(boolean called) {
+		this.heroPostFlop.faceRiverBet(called);
 	}
 
 	public void addSummarySeat(String playerName) {

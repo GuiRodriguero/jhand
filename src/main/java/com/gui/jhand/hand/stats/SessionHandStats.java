@@ -5,22 +5,16 @@ import com.gui.jhand.hand.Position;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
-import java.util.function.Predicate;
 
 import static java.math.BigDecimal.ZERO;
 import static java.math.RoundingMode.HALF_UP;
 
-public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, BigDecimal pfrPercentage,
-		BigDecimal threeBetPercentage, BigDecimal foldToThreeBetPercentage, BigDecimal stealPercentage,
-		BigDecimal foldToStealPercentage, BigDecimal wentToShowdownPercentage, BigDecimal wonAtShowdownPercentage,
-		BigDecimal wonWhenSawFlopPercentage, BigDecimal bbPer100, SessionHand bestHand, SessionHand worstHand,
-		List<PositionResult> resultsByPosition) {
+public record SessionHandStats(List<Point> points, HeroStats stats, BigDecimal bbPer100, SessionHand bestHand,
+		SessionHand worstHand, List<PositionResult> resultsByPosition) {
 
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
 	private static final Comparator<SessionHand> BY_NET_PROFIT_IN_BB = Comparator.comparing(SessionHand::netProfitInBb);
-
-	private static final Predicate<SessionHand> EVERY_HAND = _ -> true;
 
 	public SessionHandStats {
 		points = List.copyOf(points);
@@ -53,15 +47,7 @@ public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, Bi
 					hand.startingStack(), hand.startingStack().divide(hand.blindValue(), 2, HALF_UP)));
 		}
 
-		return new SessionHandStats(points, percentage(hands, EVERY_HAND, SessionHand::vpip),
-				percentage(hands, EVERY_HAND, SessionHand::pfr),
-				percentage(hands, SessionHand::threeBetOpportunity, SessionHand::threeBet),
-				percentage(hands, SessionHand::facedThreeBet, SessionHand::foldedToThreeBet),
-				percentage(hands, SessionHand::stealOpportunity, SessionHand::stealAttempt),
-				percentage(hands, SessionHand::facedSteal, SessionHand::foldedToSteal),
-				percentage(hands, SessionHand::sawFlop, SessionHand::wentToShowdown),
-				percentage(hands, SessionHand::wentToShowdown, SessionHand::wonPot),
-				percentage(hands, SessionHand::sawFlop, SessionHand::wonPot),
+		return new SessionHandStats(points, HeroStats.of(hands),
 				profitInBb.multiply(HUNDRED).divide(BigDecimal.valueOf(hands.size()), 2, HALF_UP),
 				hands.stream().max(BY_NET_PROFIT_IN_BB).orElseThrow(),
 				hands.stream().min(BY_NET_PROFIT_IN_BB).orElseThrow(), byPosition(hands));
@@ -78,16 +64,6 @@ public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, Bi
 		}
 
 		return List.copyOf(results.values());
-	}
-
-	private static BigDecimal percentage(List<SessionHand> hands, Predicate<SessionHand> opportunity,
-			Predicate<SessionHand> taken) {
-		List<SessionHand> opportunities = hands.stream().filter(opportunity).toList();
-		if (opportunities.isEmpty()) {
-			return null;
-		}
-		long count = opportunities.stream().filter(taken).count();
-		return BigDecimal.valueOf(count).multiply(HUNDRED).divide(BigDecimal.valueOf(opportunities.size()), 2, HALF_UP);
 	}
 
 }

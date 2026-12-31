@@ -55,7 +55,7 @@ class SessionHandStatsRestServiceTest {
 			.andExpect(jsonPath("$.worstHand.handId").value(stats.worstHand().handId()))
 			.andExpect(
 					jsonPath("$.byPosition[0].position").value(stats.resultsByPosition().getFirst().position().name()))
-			.andExpect(jsonPath("$.vpipPercentage").exists())
+			.andExpect(jsonPath("$.stats.vpipPercentage").exists())
 			.andExpect(jsonPath("$.bbPer100").exists());
 
 		verify(query).getStats(USER_ID, SESSION_ID);
