@@ -13,8 +13,8 @@ import java.util.List;
 
 public record ResultsReportResponse(int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb,
 		BigDecimal wonWithShowdownInBb, BigDecimal wonWithoutShowdownInBb, BigDecimal bbPer100, BigDecimal evBbPer100,
-		List<PointResponse> points, List<PositionResponse> byPosition, List<PotTypeResponse> byPotType,
-		List<MonthResponse> byMonth, List<HeatmapCellResponse> heatmap) {
+		HeroStatsResponse stats, List<PointResponse> points, List<PositionResponse> byPosition,
+		List<PotTypeResponse> byPotType, List<MonthResponse> byMonth, List<HeatmapCellResponse> heatmap) {
 
 	public record PointResponse(int handNumber, String handId, Instant time, BigDecimal winLossInBb,
 			BigDecimal allInEvInBb, BigDecimal wonWithShowdownInBb, BigDecimal wonWithoutShowdownInBb) {
@@ -69,7 +69,7 @@ public record ResultsReportResponse(int hands, BigDecimal winLossInBb, BigDecima
 	static ResultsReportResponse of(ResultsReport report) {
 		return new ResultsReportResponse(report.hands(), report.winLossInBb(), report.allInEvInBb(),
 				report.wonWithShowdownInBb(), report.wonWithoutShowdownInBb(), report.bbPer100(), report.evBbPer100(),
-				report.points().stream().map(PointResponse::of).toList(),
+				HeroStatsResponse.of(report.stats()), report.points().stream().map(PointResponse::of).toList(),
 				report.byPosition().stream().map(PositionResponse::of).toList(),
 				report.byPotType().stream().map(PotTypeResponse::of).toList(),
 				report.byMonth().stream().map(MonthResponse::of).toList(),

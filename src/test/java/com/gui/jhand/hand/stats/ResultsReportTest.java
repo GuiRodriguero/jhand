@@ -10,6 +10,7 @@ import com.gui.jhand.hand.stats.ResultsReport.Breakdown;
 import com.gui.jhand.hand.stats.ResultsReport.Point;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -44,6 +45,8 @@ class ResultsReportTest {
 		assertThat(report.wonWithoutShowdownInBb()).isEqualTo(ChipsUtils.of("-2.00"));
 		assertThat(report.bbPer100()).isEqualTo(ChipsUtils.of("266.67"));
 		assertThat(report.evBbPer100()).isEqualTo(ChipsUtils.of("133.33"));
+		assertThat(report.stats())
+			.isEqualTo(HeroStats.of(List.of(luckyAllIn, lostWithoutShowdown, wonWithoutShowdown)));
 		assertThat(report.points()).containsExactly(
 				new Point(1, "1", luckyAllIn.time(), ChipsUtils.of("10.00"), ChipsUtils.of("6.00"),
 						ChipsUtils.of("10.00"), ZERO),
@@ -90,7 +93,7 @@ class ResultsReportTest {
 		HandOutcome aceKingOffsuit = hand("1", "As Kd", "10.00");
 		HandOutcome kingAceOffsuit = hand("2", "Kh Ac", "-4.00");
 		HandOutcome queens = hand("3", "Qh Qd", "2.00");
-		HandOutcome withoutCards = new HandOutcome("4", Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED, null,
+		HandOutcome withoutCards = outcome("4", Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED, null,
 				ChipsUtils.of("1.00"), ChipsUtils.of("1.00"), false);
 
 		ResultsReport report = ResultsReport.of(List.of(aceKingOffsuit, kingAceOffsuit, queens, withoutCards),
@@ -109,7 +112,8 @@ class ResultsReportTest {
 	void should_report_nothing_without_hands() {
 		ResultsReport report = ResultsReport.of(List.of(), ZoneOffset.UTC);
 
-		assertThat(report).isEqualTo(new ResultsReport(0, ZERO, ZERO, ZERO, ZERO, null, null, List.of(), List.of(),
+		assertThat(report).isEqualTo(new ResultsReport(0, ZERO, ZERO, ZERO, ZERO, null, null,
+				new HeroStats(null, null, null, null, null, null, null, null, null, null), List.of(), List.of(),
 				List.of(), List.of(),
 				StartingHand.grid().stream().map(hand -> new Breakdown<>(hand, 0, ZERO, ZERO, null, null)).toList()));
 	}
@@ -123,15 +127,22 @@ class ResultsReportTest {
 	}
 
 	private static HandOutcome hand(String handId, String heroCards, String netProfitInBb) {
-		return new HandOutcome(handId, Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED,
+		return outcome(handId, Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED,
 				PocketCards.fromHandHistory(heroCards), ChipsUtils.of(netProfitInBb), ChipsUtils.of(netProfitInBb),
 				false);
 	}
 
 	private static HandOutcome hand(String handId, String time, Position position, PotType potType,
 			String netProfitInBb, String allInEvNetProfitInBb, boolean wentToShowdown) {
-		return new HandOutcome(handId, Instant.parse(time), position, potType, PocketCards.fromHandHistory("As Kd"),
+		return outcome(handId, Instant.parse(time), position, potType, PocketCards.fromHandHistory("As Kd"),
 				ChipsUtils.of(netProfitInBb), ChipsUtils.of(allInEvNetProfitInBb), wentToShowdown);
+	}
+
+	private static HandOutcome outcome(String handId, Instant time, Position position, PotType potType,
+			PocketCards heroCards, BigDecimal netProfitInBb, BigDecimal allInEvNetProfitInBb, boolean wentToShowdown) {
+		return new HandOutcome(handId, time, position, potType, heroCards, netProfitInBb, allInEvNetProfitInBb, ZERO,
+				false, false, false, false, false, false, false, false, false, false, false, wentToShowdown,
+				wentToShowdown);
 	}
 
 }

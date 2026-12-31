@@ -8,10 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
-public record SessionHandStatsResponse(List<PointResponse> points, BigDecimal vpipPercentage, BigDecimal pfrPercentage,
-		BigDecimal threeBetPercentage, BigDecimal foldToThreeBetPercentage, BigDecimal flatCallPercentage,
-		BigDecimal stealPercentage, BigDecimal foldToStealPercentage, BigDecimal wentToShowdownPercentage,
-		BigDecimal wonAtShowdownPercentage, BigDecimal wonWhenSawFlopPercentage, BigDecimal bbPer100,
+public record SessionHandStatsResponse(List<PointResponse> points, HeroStatsResponse stats, BigDecimal bbPer100,
 		HandResponse bestHand, HandResponse worstHand, List<PositionResponse> byPosition) {
 
 	public record PointResponse(String handId, Instant time, BigDecimal netProfit, BigDecimal netProfitInBb,
@@ -48,10 +45,7 @@ public record SessionHandStatsResponse(List<PointResponse> points, BigDecimal vp
 
 	static SessionHandStatsResponse of(SessionHandStats stats) {
 		return new SessionHandStatsResponse(stats.points().stream().map(PointResponse::of).toList(),
-				stats.vpipPercentage(), stats.pfrPercentage(), stats.threeBetPercentage(),
-				stats.foldToThreeBetPercentage(), stats.flatCallPercentage(), stats.stealPercentage(),
-				stats.foldToStealPercentage(), stats.wentToShowdownPercentage(), stats.wonAtShowdownPercentage(),
-				stats.wonWhenSawFlopPercentage(), stats.bbPer100(), HandResponse.of(stats.bestHand()),
+				HeroStatsResponse.of(stats.stats()), stats.bbPer100(), HandResponse.of(stats.bestHand()),
 				HandResponse.of(stats.worstHand()),
 				stats.resultsByPosition().stream().map(PositionResponse::of).toList());
 	}

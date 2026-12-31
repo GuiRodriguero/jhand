@@ -3,6 +3,7 @@ package com.gui.jhand.hand.stats;
 import com.gui.jhand.core.poker.HandRank;
 import com.gui.jhand.core.poker.PocketCards;
 import com.gui.jhand.hand.HandResult;
+import com.gui.jhand.hand.HeroDecisions;
 import com.gui.jhand.hand.Position;
 
 import java.math.BigDecimal;
@@ -12,7 +13,8 @@ public record SessionHand(String handId, Instant time, PocketCards heroCards, Po
 		BigDecimal startingStack, BigDecimal blindValue, boolean vpip, boolean pfr, boolean threeBetOpportunity,
 		boolean threeBet, boolean flatCall, boolean facedThreeBet, boolean foldedToThreeBet, boolean stealOpportunity,
 		boolean stealAttempt, boolean facedSteal, boolean foldedToSteal, boolean sawFlop, boolean wentToShowdown,
-		BigDecimal totalCollected, BigDecimal netProfit, BigDecimal netProfitInBb, HandRank handRank) {
+		BigDecimal totalCollected, BigDecimal netProfit, BigDecimal netProfitInBb,
+		HandRank handRank) implements HeroDecisions {
 
 	static SessionHand of(HandResult hand) {
 		return new SessionHand(hand.getHandId(), hand.getTime(), hand.getHeroCards(), hand.getPosition(),
@@ -21,10 +23,6 @@ public record SessionHand(String handId, Instant time, PocketCards heroCards, Po
 				hand.isFoldedToThreeBet(), hand.isStealOpportunity(), hand.isStealAttempt(), hand.isFacedSteal(),
 				hand.isFoldedToSteal(), hand.isSawFlop(), hand.isWentToShowdown(), hand.getTotalCollected(),
 				hand.getNetProfit(), hand.getNetProfitInBb(), hand.getHandRank());
-	}
-
-	boolean wonPot() {
-		return this.totalCollected.signum() > 0;
 	}
 
 }

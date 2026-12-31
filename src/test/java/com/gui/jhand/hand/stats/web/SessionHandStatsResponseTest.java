@@ -7,8 +7,6 @@ import com.gui.jhand.hand.stats.web.SessionHandStatsResponse.PointResponse;
 import com.gui.jhand.hand.stats.web.SessionHandStatsResponse.PositionResponse;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 import static com.gui.jhand.TestBase.valid;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,14 +37,8 @@ class SessionHandStatsResponseTest {
 		assertThat(response.worstHand())
 			.isEqualTo(new HandResponse(worst.handId(), worst.time(), worst.heroCards().toString(),
 					worst.position().name(), worst.handRank().name(), worst.netProfit(), worst.netProfitInBb()));
-		assertThat(List.of(response.vpipPercentage(), response.pfrPercentage(), response.threeBetPercentage(),
-				response.foldToThreeBetPercentage(), response.flatCallPercentage(), response.stealPercentage(),
-				response.foldToStealPercentage(), response.wentToShowdownPercentage(),
-				response.wonAtShowdownPercentage(), response.wonWhenSawFlopPercentage(), response.bbPer100()))
-			.containsExactly(stats.vpipPercentage(), stats.pfrPercentage(), stats.threeBetPercentage(),
-					stats.foldToThreeBetPercentage(), stats.flatCallPercentage(), stats.stealPercentage(),
-					stats.foldToStealPercentage(), stats.wentToShowdownPercentage(), stats.wonAtShowdownPercentage(),
-					stats.wonWhenSawFlopPercentage(), stats.bbPer100());
+		assertThat(response.stats()).isEqualTo(HeroStatsResponse.of(stats.stats()));
+		assertThat(response.bbPer100()).isEqualTo(stats.bbPer100());
 	}
 
 }

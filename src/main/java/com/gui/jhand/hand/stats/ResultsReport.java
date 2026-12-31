@@ -19,9 +19,9 @@ import static java.math.RoundingMode.HALF_UP;
 import static java.util.stream.Collectors.*;
 
 public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb, BigDecimal wonWithShowdownInBb,
-		BigDecimal wonWithoutShowdownInBb, BigDecimal bbPer100, BigDecimal evBbPer100, List<Point> points,
-		List<Breakdown<Position>> byPosition, List<Breakdown<PotType>> byPotType, List<Breakdown<YearMonth>> byMonth,
-		List<Breakdown<StartingHand>> heatmap) {
+		BigDecimal wonWithoutShowdownInBb, BigDecimal bbPer100, BigDecimal evBbPer100, HeroStats stats,
+		List<Point> points, List<Breakdown<Position>> byPosition, List<Breakdown<PotType>> byPotType,
+		List<Breakdown<YearMonth>> byMonth, List<Breakdown<StartingHand>> heatmap) {
 
 	static final int MAX_POINTS = 1000;
 
@@ -73,7 +73,7 @@ public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal allInE
 		}
 
 		return new ResultsReport(hands.size(), winLoss, allInEv, withShowdown, withoutShowdown,
-				per100(winLoss, hands.size()), per100(allInEv, hands.size()), sample(points),
+				per100(winLoss, hands.size()), per100(allInEv, hands.size()), HeroStats.of(hands), sample(points),
 				breakdown(hands, HandOutcome::position, () -> new EnumMap<>(Position.class)),
 				breakdown(hands, HandOutcome::potType, () -> new EnumMap<>(PotType.class)),
 				breakdown(hands, hand -> YearMonth.from(hand.time().atZone(zone)), TreeMap::new), heatmap(hands));
