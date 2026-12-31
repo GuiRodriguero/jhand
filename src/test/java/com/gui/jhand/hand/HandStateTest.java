@@ -233,6 +233,16 @@ class HandStateTest extends TestBase {
 	}
 
 	@Test
+	void should_record_the_hero_facing_a_river_bet() {
+		HeroPostFlopDecisions expected = new HeroPostFlopDecisions();
+		expected.faceRiverBet(true);
+
+		handState.heroFacesRiverBet(true);
+
+		assertThat(handState.getHeroPostFlop()).isEqualTo(expected);
+	}
+
+	@Test
 	void should_record_a_summary_seat_with_its_position_and_cards() {
 		SummarySeats expected = new SummarySeats();
 		expected.add("hero");

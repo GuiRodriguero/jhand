@@ -54,6 +54,15 @@ class SessionHandTemplateLoader {
 			.create();
 	}
 
+	static SessionHand riverHand(boolean facedRiverBet, boolean calledRiverBet, String totalCollected) {
+		return Instancio.of(SessionHand.class)
+			.set(field(SessionHand::blindValue), ChipsUtils.of("0.02"))
+			.set(field(SessionHand::facedRiverBet), facedRiverBet)
+			.set(field(SessionHand::calledRiverBet), calledRiverBet)
+			.set(field(SessionHand::totalCollected), ChipsUtils.of(totalCollected))
+			.create();
+	}
+
 	static SessionHand postFlopHand(boolean sawFlop, boolean wentToShowdown, String totalCollected) {
 		return Instancio.of(SessionHand.class)
 			.set(field(SessionHand::blindValue), ChipsUtils.of("0.02"))

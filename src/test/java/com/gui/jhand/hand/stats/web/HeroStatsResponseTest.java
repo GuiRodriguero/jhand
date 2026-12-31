@@ -20,7 +20,8 @@ class HeroStatsResponseTest extends TestBase {
 			.isEqualTo(new HeroStatsResponse(stats.vpipPercentage(), stats.pfrPercentage(), stats.threeBetPercentage(),
 					stats.foldToThreeBetPercentage(), stats.flatCallPercentage(), stats.stealPercentage(),
 					stats.foldToStealPercentage(), stats.wentToShowdownPercentage(), stats.wonAtShowdownPercentage(),
-					stats.wonWhenSawFlopPercentage(), stats.cbetPercentage(), stats.foldToCbetPercentage()));
+					stats.wonWhenSawFlopPercentage(), stats.cbetPercentage(), stats.foldToCbetPercentage(),
+					stats.riverCallPercentage(), stats.riverCallWonPercentage()));
 	}
 
 }

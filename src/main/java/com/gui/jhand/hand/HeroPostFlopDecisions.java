@@ -17,6 +17,10 @@ public class HeroPostFlopDecisions {
 
 	private boolean foldedToCbet;
 
+	private boolean facedRiverBet;
+
+	private boolean calledRiverBet;
+
 	void haveCbetOpportunity(boolean bet) {
 		this.cbetOpportunity = true;
 		this.cbet = bet;
@@ -25,6 +29,11 @@ public class HeroPostFlopDecisions {
 	void faceCbet(boolean folded) {
 		this.facedCbet = true;
 		this.foldedToCbet = folded;
+	}
+
+	void faceRiverBet(boolean called) {
+		this.facedRiverBet = true;
+		this.calledRiverBet = called;
 	}
 
 }

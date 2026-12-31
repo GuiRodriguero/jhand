@@ -59,6 +59,8 @@ class HandResultBuilder {
 			.cbet(state.getHeroPostFlop().isCbet())
 			.facedCbet(state.getHeroPostFlop().isFacedCbet())
 			.foldedToCbet(state.getHeroPostFlop().isFoldedToCbet())
+			.facedRiverBet(state.getHeroPostFlop().isFacedRiverBet())
+			.calledRiverBet(state.getHeroPostFlop().isCalledRiverBet())
 			.totalInvested(state.getHeroChips().getInvested())
 			.totalCollected(state.getHeroChips().getCollected())
 			.netProfit(state.getNetProfit())

@@ -30,4 +30,12 @@ class HeroPostFlopDecisionsTest extends TestBase {
 		assertThat(decisions.isFoldedToCbet()).isTrue();
 	}
 
+	@Test
+	void should_face_a_river_bet() {
+		decisions.faceRiverBet(true);
+
+		assertThat(decisions.isFacedRiverBet()).isTrue();
+		assertThat(decisions.isCalledRiverBet()).isTrue();
+	}
+
 }

@@ -104,6 +104,10 @@ public class HandResult {
 
 	private boolean foldedToCbet;
 
+	private boolean facedRiverBet;
+
+	private boolean calledRiverBet;
+
 	@Column(precision = 12, scale = 2)
 	private BigDecimal totalInvested;
 

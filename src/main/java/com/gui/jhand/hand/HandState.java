@@ -135,6 +135,10 @@ public class HandState {
 		this.heroPostFlop.faceCbet(folded);
 	}
 
+	public void heroFacesRiverBet(boolean called) {
+		this.heroPostFlop.faceRiverBet(called);
+	}
+
 	public void addSummarySeat(String playerName) {
 		this.summarySeats.add(playerName);
 	}

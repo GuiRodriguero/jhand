@@ -72,9 +72,18 @@ class HeroStatsTest extends TestBase {
 	}
 
 	@Test
+	void should_calculate_river_call_percentages() {
+		HeroStats stats = HeroStats.of(List.of(riverHand(true, true, "1.00"), riverHand(true, true, "0.00"),
+				riverHand(true, false, "0.00"), riverHand(true, false, "0.00"), riverHand(false, false, "0.50")));
+
+		assertThat(stats.riverCallPercentage()).isEqualTo(ChipsUtils.of("50.00"));
+		assertThat(stats.riverCallWonPercentage()).isEqualTo(ChipsUtils.of("50.00"));
+	}
+
+	@Test
 	void should_leave_every_percentage_empty_without_hands() {
-		assertThat(HeroStats.of(List.of()))
-			.isEqualTo(new HeroStats(null, null, null, null, null, null, null, null, null, null, null, null));
+		assertThat(HeroStats.of(List.of())).isEqualTo(
+				new HeroStats(null, null, null, null, null, null, null, null, null, null, null, null, null, null));
 	}
 
 	@Test

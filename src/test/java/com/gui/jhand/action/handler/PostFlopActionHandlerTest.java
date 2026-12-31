@@ -7,8 +7,7 @@ import com.gui.jhand.hand.HandState;
 import com.gui.jhand.hand.HeroPostFlopDecisions;
 import org.junit.jupiter.api.Test;
 
-import static com.gui.jhand.action.ActionStreet.FLOP;
-import static com.gui.jhand.action.ActionStreet.TURN;
+import static com.gui.jhand.action.ActionStreet.*;
 import static com.gui.jhand.action.ActionType.*;
 import static java.math.BigDecimal.ZERO;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,7 +34,7 @@ class PostFlopActionHandlerTest extends TestBase {
 	}
 
 	@Test
-	void should_ignore_actions_out_of_the_flop() {
+	void should_ignore_actions_on_the_turn() {
 		state.recordPreFlopRaise(HERO);
 		state.updateCurrentStreet(TURN);
 
@@ -132,6 +131,51 @@ class PostFlopActionHandlerTest extends TestBase {
 		play(HERO, ACTION_FOLD);
 
 		assertThat(state.getHeroPostFlop().isFacedCbet()).isFalse();
+	}
+
+	@Test
+	void should_call_the_first_river_bet() {
+		state.updateCurrentStreet(RIVER);
+
+		play("villain", ACTION_BET);
+		play(HERO, ACTION_CALL);
+
+		assertThat(state.getHeroPostFlop().isFacedRiverBet()).isTrue();
+		assertThat(state.getHeroPostFlop().isCalledRiverBet()).isTrue();
+	}
+
+	@Test
+	void should_face_a_river_bet_without_calling_when_raising_it() {
+		state.updateCurrentStreet(RIVER);
+
+		play("villain", ACTION_BET);
+		play(HERO, ACTION_RAISE);
+
+		assertThat(state.getHeroPostFlop().isFacedRiverBet()).isTrue();
+		assertThat(state.getHeroPostFlop().isCalledRiverBet()).isFalse();
+	}
+
+	@Test
+	void should_judge_only_the_first_river_bet_the_hero_faces() {
+		state.updateCurrentStreet(RIVER);
+
+		play("villain", ACTION_BET);
+		play(HERO, ACTION_RAISE);
+		play("villain", ACTION_RAISE);
+		play(HERO, ACTION_CALL);
+
+		assertThat(state.getHeroPostFlop().isCalledRiverBet()).isFalse();
+	}
+
+	@Test
+	void should_not_face_a_river_bet_when_nobody_bet() {
+		state.recordPreFlopRaise(HERO);
+		state.updateCurrentStreet(RIVER);
+
+		play(HERO, ACTION_BET);
+
+		assertThat(state.getHeroPostFlop()).isEqualTo(new HeroPostFlopDecisions());
+		assertThat(state.getStreetBetting().getLastAggressor()).isEqualTo(HERO);
 	}
 
 	private void play(String playerName, ActionType type) {

@@ -34,6 +34,10 @@ public interface HeroDecisions {
 
 	boolean foldedToCbet();
 
+	boolean facedRiverBet();
+
+	boolean calledRiverBet();
+
 	boolean sawFlop();
 
 	boolean wentToShowdown();
