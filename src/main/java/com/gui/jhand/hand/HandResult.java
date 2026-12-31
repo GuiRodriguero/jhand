@@ -96,6 +96,14 @@ public class HandResult {
 
 	private boolean foldedToSteal;
 
+	private boolean cbetOpportunity;
+
+	private boolean cbet;
+
+	private boolean facedCbet;
+
+	private boolean foldedToCbet;
+
 	@Column(precision = 12, scale = 2)
 	private BigDecimal totalInvested;
 

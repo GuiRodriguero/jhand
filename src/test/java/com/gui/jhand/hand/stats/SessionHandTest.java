@@ -17,7 +17,8 @@ class SessionHandTest {
 				hand.getHeroCards(), hand.getPosition(), hand.getStartingStack(), hand.getBlindValue(), hand.isVpip(),
 				hand.isPfr(), hand.isThreeBetOpportunity(), hand.isThreeBet(), hand.isFlatCall(),
 				hand.isFacedThreeBet(), hand.isFoldedToThreeBet(), hand.isStealOpportunity(), hand.isStealAttempt(),
-				hand.isFacedSteal(), hand.isFoldedToSteal(), hand.isSawFlop(), hand.isWentToShowdown(),
+				hand.isFacedSteal(), hand.isFoldedToSteal(), hand.isCbetOpportunity(), hand.isCbet(),
+				hand.isFacedCbet(), hand.isFoldedToCbet(), hand.isSawFlop(), hand.isWentToShowdown(),
 				hand.getTotalCollected(), hand.getNetProfit(), hand.getNetProfitInBb(), hand.getHandRank()));
 	}
 

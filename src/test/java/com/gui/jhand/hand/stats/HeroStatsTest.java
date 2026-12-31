@@ -62,9 +62,19 @@ class HeroStatsTest extends TestBase {
 	}
 
 	@Test
+	void should_calculate_cbet_percentages() {
+		HeroStats stats = HeroStats.of(List.of(cbetHand(true, true, false, false), cbetHand(true, false, false, false),
+				cbetHand(true, true, false, false), cbetHand(false, false, true, true),
+				cbetHand(false, false, true, false)));
+
+		assertThat(stats.cbetPercentage()).isEqualTo(ChipsUtils.of("66.67"));
+		assertThat(stats.foldToCbetPercentage()).isEqualTo(ChipsUtils.of("50.00"));
+	}
+
+	@Test
 	void should_leave_every_percentage_empty_without_hands() {
 		assertThat(HeroStats.of(List.of()))
-			.isEqualTo(new HeroStats(null, null, null, null, null, null, null, null, null, null));
+			.isEqualTo(new HeroStats(null, null, null, null, null, null, null, null, null, null, null, null));
 	}
 
 	@Test

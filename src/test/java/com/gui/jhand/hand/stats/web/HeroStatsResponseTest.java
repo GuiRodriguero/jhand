@@ -16,10 +16,11 @@ class HeroStatsResponseTest extends TestBase {
 	void should_instantiate() {
 		HeroStats stats = valid(HeroStats.class);
 
-		assertThat(HeroStatsResponse.of(stats)).isEqualTo(new HeroStatsResponse(stats.vpipPercentage(),
-				stats.pfrPercentage(), stats.threeBetPercentage(), stats.foldToThreeBetPercentage(),
-				stats.flatCallPercentage(), stats.stealPercentage(), stats.foldToStealPercentage(),
-				stats.wentToShowdownPercentage(), stats.wonAtShowdownPercentage(), stats.wonWhenSawFlopPercentage()));
+		assertThat(HeroStatsResponse.of(stats))
+			.isEqualTo(new HeroStatsResponse(stats.vpipPercentage(), stats.pfrPercentage(), stats.threeBetPercentage(),
+					stats.foldToThreeBetPercentage(), stats.flatCallPercentage(), stats.stealPercentage(),
+					stats.foldToStealPercentage(), stats.wentToShowdownPercentage(), stats.wonAtShowdownPercentage(),
+					stats.wonWhenSawFlopPercentage(), stats.cbetPercentage(), stats.foldToCbetPercentage()));
 	}
 
 }

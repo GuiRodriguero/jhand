@@ -26,6 +26,14 @@ public interface HeroDecisions {
 
 	boolean foldedToSteal();
 
+	boolean cbetOpportunity();
+
+	boolean cbet();
+
+	boolean facedCbet();
+
+	boolean foldedToCbet();
+
 	boolean sawFlop();
 
 	boolean wentToShowdown();

@@ -113,8 +113,8 @@ class ResultsReportTest {
 		ResultsReport report = ResultsReport.of(List.of(), ZoneOffset.UTC);
 
 		assertThat(report).isEqualTo(new ResultsReport(0, ZERO, ZERO, ZERO, ZERO, null, null,
-				new HeroStats(null, null, null, null, null, null, null, null, null, null), List.of(), List.of(),
-				List.of(), List.of(),
+				new HeroStats(null, null, null, null, null, null, null, null, null, null, null, null), List.of(),
+				List.of(), List.of(), List.of(),
 				StartingHand.grid().stream().map(hand -> new Breakdown<>(hand, 0, ZERO, ZERO, null, null)).toList()));
 	}
 
@@ -141,8 +141,8 @@ class ResultsReportTest {
 	private static HandOutcome outcome(String handId, Instant time, Position position, PotType potType,
 			PocketCards heroCards, BigDecimal netProfitInBb, BigDecimal allInEvNetProfitInBb, boolean wentToShowdown) {
 		return new HandOutcome(handId, time, position, potType, heroCards, netProfitInBb, allInEvNetProfitInBb, ZERO,
-				false, false, false, false, false, false, false, false, false, false, false, wentToShowdown,
-				wentToShowdown);
+				false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+				wentToShowdown, wentToShowdown);
 	}
 
 }

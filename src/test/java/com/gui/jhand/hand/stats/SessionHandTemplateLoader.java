@@ -44,6 +44,16 @@ class SessionHandTemplateLoader {
 			.create();
 	}
 
+	static SessionHand cbetHand(boolean opportunity, boolean cbet, boolean facedCbet, boolean foldedToCbet) {
+		return Instancio.of(SessionHand.class)
+			.set(field(SessionHand::blindValue), ChipsUtils.of("0.02"))
+			.set(field(SessionHand::cbetOpportunity), opportunity)
+			.set(field(SessionHand::cbet), cbet)
+			.set(field(SessionHand::facedCbet), facedCbet)
+			.set(field(SessionHand::foldedToCbet), foldedToCbet)
+			.create();
+	}
+
 	static SessionHand postFlopHand(boolean sawFlop, boolean wentToShowdown, String totalCollected) {
 		return Instancio.of(SessionHand.class)
 			.set(field(SessionHand::blindValue), ChipsUtils.of("0.02"))

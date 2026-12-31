@@ -11,7 +11,7 @@ import static java.math.RoundingMode.HALF_UP;
 public record HeroStats(BigDecimal vpipPercentage, BigDecimal pfrPercentage, BigDecimal threeBetPercentage,
 		BigDecimal foldToThreeBetPercentage, BigDecimal flatCallPercentage, BigDecimal stealPercentage,
 		BigDecimal foldToStealPercentage, BigDecimal wentToShowdownPercentage, BigDecimal wonAtShowdownPercentage,
-		BigDecimal wonWhenSawFlopPercentage) {
+		BigDecimal wonWhenSawFlopPercentage, BigDecimal cbetPercentage, BigDecimal foldToCbetPercentage) {
 
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -27,7 +27,9 @@ public record HeroStats(BigDecimal vpipPercentage, BigDecimal pfrPercentage, Big
 				percentage(hands, HeroDecisions::facedSteal, HeroDecisions::foldedToSteal),
 				percentage(hands, HeroDecisions::sawFlop, HeroDecisions::wentToShowdown),
 				percentage(hands, HeroDecisions::wentToShowdown, HeroDecisions::wonPot),
-				percentage(hands, HeroDecisions::sawFlop, HeroDecisions::wonPot));
+				percentage(hands, HeroDecisions::sawFlop, HeroDecisions::wonPot),
+				percentage(hands, HeroDecisions::cbetOpportunity, HeroDecisions::cbet),
+				percentage(hands, HeroDecisions::facedCbet, HeroDecisions::foldedToCbet));
 	}
 
 	private static BigDecimal percentage(List<? extends HeroDecisions> hands, Predicate<HeroDecisions> opportunity,

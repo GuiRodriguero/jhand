@@ -9,5 +9,6 @@ public record HandOutcome(String handId, Instant time, Position position, PotTyp
 		BigDecimal netProfitInBb, BigDecimal allInEvNetProfitInBb, BigDecimal totalCollected, boolean vpip, boolean pfr,
 		boolean threeBetOpportunity, boolean threeBet, boolean flatCall, boolean facedThreeBet,
 		boolean foldedToThreeBet, boolean stealOpportunity, boolean stealAttempt, boolean facedSteal,
-		boolean foldedToSteal, boolean sawFlop, boolean wentToShowdown) implements HeroDecisions {
+		boolean foldedToSteal, boolean cbetOpportunity, boolean cbet, boolean facedCbet, boolean foldedToCbet,
+		boolean sawFlop, boolean wentToShowdown) implements HeroDecisions {
 }
