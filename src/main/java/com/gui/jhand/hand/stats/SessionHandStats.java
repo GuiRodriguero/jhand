@@ -11,10 +11,10 @@ import static java.math.BigDecimal.ZERO;
 import static java.math.RoundingMode.HALF_UP;
 
 public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, BigDecimal pfrPercentage,
-		BigDecimal threeBetPercentage, BigDecimal foldToThreeBetPercentage, BigDecimal stealPercentage,
-		BigDecimal foldToStealPercentage, BigDecimal wentToShowdownPercentage, BigDecimal wonAtShowdownPercentage,
-		BigDecimal wonWhenSawFlopPercentage, BigDecimal bbPer100, SessionHand bestHand, SessionHand worstHand,
-		List<PositionResult> resultsByPosition) {
+		BigDecimal threeBetPercentage, BigDecimal foldToThreeBetPercentage, BigDecimal flatCallPercentage,
+		BigDecimal stealPercentage, BigDecimal foldToStealPercentage, BigDecimal wentToShowdownPercentage,
+		BigDecimal wonAtShowdownPercentage, BigDecimal wonWhenSawFlopPercentage, BigDecimal bbPer100,
+		SessionHand bestHand, SessionHand worstHand, List<PositionResult> resultsByPosition) {
 
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -57,6 +57,7 @@ public record SessionHandStats(List<Point> points, BigDecimal vpipPercentage, Bi
 				percentage(hands, EVERY_HAND, SessionHand::pfr),
 				percentage(hands, SessionHand::threeBetOpportunity, SessionHand::threeBet),
 				percentage(hands, SessionHand::facedThreeBet, SessionHand::foldedToThreeBet),
+				percentage(hands, SessionHand::threeBetOpportunity, SessionHand::flatCall),
 				percentage(hands, SessionHand::stealOpportunity, SessionHand::stealAttempt),
 				percentage(hands, SessionHand::facedSteal, SessionHand::foldedToSteal),
 				percentage(hands, SessionHand::sawFlop, SessionHand::wentToShowdown),

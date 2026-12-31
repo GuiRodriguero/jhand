@@ -48,6 +48,7 @@ class HandResultBuilder {
 			.wentToShowdown(state.isWentToShowdown())
 			.threeBetOpportunity(state.getHeroPreFlop().isThreeBetOpportunity())
 			.threeBet(state.getHeroPreFlop().isThreeBet())
+			.flatCall(state.getHeroPreFlop().isFlatCall())
 			.facedThreeBet(state.getHeroPreFlop().isFacedThreeBet())
 			.foldedToThreeBet(state.getHeroPreFlop().isFoldedToThreeBet())
 			.stealOpportunity(state.isStealOpportunity())

@@ -22,12 +22,13 @@ class SessionHandTemplateLoader {
 			.create();
 	}
 
-	static SessionHand threeBetHand(boolean opportunity, boolean threeBet, boolean facedThreeBet,
+	static SessionHand threeBetHand(boolean opportunity, boolean threeBet, boolean flatCall, boolean facedThreeBet,
 			boolean foldedToThreeBet) {
 		return Instancio.of(SessionHand.class)
 			.set(field(SessionHand::blindValue), ChipsUtils.of("0.02"))
 			.set(field(SessionHand::threeBetOpportunity), opportunity)
 			.set(field(SessionHand::threeBet), threeBet)
+			.set(field(SessionHand::flatCall), flatCall)
 			.set(field(SessionHand::facedThreeBet), facedThreeBet)
 			.set(field(SessionHand::foldedToThreeBet), foldedToThreeBet)
 			.create();

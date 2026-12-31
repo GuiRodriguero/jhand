@@ -82,6 +82,8 @@ public class HandResult {
 
 	private boolean threeBet;
 
+	private boolean flatCall;
+
 	private boolean facedThreeBet;
 
 	private boolean foldedToThreeBet;

@@ -42,19 +42,20 @@ class SessionHandStatsTest {
 	}
 
 	@Test
-	void should_calculate_three_bet_percentages() {
-		SessionHand threeBet = threeBetHand(true, true, false, false);
-		SessionHand calledOpenRaise = threeBetHand(true, false, false, false);
-		SessionHand foldedOpenRaise = threeBetHand(true, false, false, false);
-		SessionHand foldedToThreeBet = threeBetHand(false, false, true, true);
-		SessionHand calledThreeBet = threeBetHand(false, false, true, false);
-		SessionHand unraisedPot = threeBetHand(false, false, false, false);
+	void should_calculate_three_bet_and_flat_call_percentages() {
+		SessionHand threeBet = threeBetHand(true, true, false, false, false);
+		SessionHand calledOpenRaise = threeBetHand(true, false, true, false, false);
+		SessionHand foldedOpenRaise = threeBetHand(true, false, false, false, false);
+		SessionHand foldedToThreeBet = threeBetHand(false, false, false, true, true);
+		SessionHand calledThreeBet = threeBetHand(false, false, false, true, false);
+		SessionHand unraisedPot = threeBetHand(false, false, false, false, false);
 
 		SessionHandStats stats = SessionHandStats
 			.of(List.of(threeBet, calledOpenRaise, foldedOpenRaise, foldedToThreeBet, calledThreeBet, unraisedPot));
 
 		assertThat(stats.threeBetPercentage()).isEqualTo(ChipsUtils.of("33.33"));
 		assertThat(stats.foldToThreeBetPercentage()).isEqualTo(ChipsUtils.of("50.00"));
+		assertThat(stats.flatCallPercentage()).isEqualTo(ChipsUtils.of("33.33"));
 	}
 
 	@Test
