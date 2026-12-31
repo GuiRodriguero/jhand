@@ -5,6 +5,7 @@ import com.gui.jhand.hand.Position;
 import com.gui.jhand.hand.PotType;
 import com.gui.jhand.hand.stats.ResultsReport;
 import com.gui.jhand.hand.stats.ResultsReport.Breakdown;
+import com.gui.jhand.hand.stats.StackDepth;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -14,7 +15,8 @@ import java.util.List;
 public record ResultsReportResponse(int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb,
 		BigDecimal wonWithShowdownInBb, BigDecimal wonWithoutShowdownInBb, BigDecimal bbPer100, BigDecimal evBbPer100,
 		HeroStatsResponse stats, List<PointResponse> points, List<PositionResponse> byPosition,
-		List<PotTypeResponse> byPotType, List<MonthResponse> byMonth, List<HeatmapCellResponse> heatmap) {
+		List<PotTypeResponse> byPotType, List<MonthResponse> byMonth, List<StackDepthResponse> byStackDepth,
+		List<HeatmapCellResponse> heatmap) {
 
 	public record PointResponse(int handNumber, String handId, Instant time, BigDecimal winLossInBb,
 			BigDecimal allInEvInBb, BigDecimal wonWithShowdownInBb, BigDecimal wonWithoutShowdownInBb) {
@@ -56,6 +58,16 @@ public record ResultsReportResponse(int hands, BigDecimal winLossInBb, BigDecima
 
 	}
 
+	public record StackDepthResponse(String stackDepth, int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb,
+			BigDecimal bbPer100, BigDecimal evBbPer100) {
+
+		static StackDepthResponse of(Breakdown<StackDepth> breakdown) {
+			return new StackDepthResponse(breakdown.key().name(), breakdown.hands(), breakdown.winLossInBb(),
+					breakdown.allInEvInBb(), breakdown.bbPer100(), breakdown.evBbPer100());
+		}
+
+	}
+
 	public record HeatmapCellResponse(String hand, int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb,
 			BigDecimal bbPer100, BigDecimal evBbPer100) {
 
@@ -73,6 +85,7 @@ public record ResultsReportResponse(int hands, BigDecimal winLossInBb, BigDecima
 				report.byPosition().stream().map(PositionResponse::of).toList(),
 				report.byPotType().stream().map(PotTypeResponse::of).toList(),
 				report.byMonth().stream().map(MonthResponse::of).toList(),
+				report.byStackDepth().stream().map(StackDepthResponse::of).toList(),
 				report.heatmap().stream().map(HeatmapCellResponse::of).toList());
 	}
 

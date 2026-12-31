@@ -94,7 +94,7 @@ class ResultsReportTest {
 		HandOutcome kingAceOffsuit = hand("2", "Kh Ac", "-4.00");
 		HandOutcome queens = hand("3", "Qh Qd", "2.00");
 		HandOutcome withoutCards = outcome("4", Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED, null,
-				ChipsUtils.of("1.00"), ChipsUtils.of("1.00"), false);
+				ChipsUtils.of(1500.0), ChipsUtils.of("1.00"), ChipsUtils.of("1.00"), false);
 
 		ResultsReport report = ResultsReport.of(List.of(aceKingOffsuit, kingAceOffsuit, queens, withoutCards),
 				ZoneOffset.UTC);
@@ -109,12 +109,27 @@ class ResultsReportTest {
 	}
 
 	@Test
+	void should_break_down_by_starting_stack_depth_in_big_blinds() {
+		HandOutcome shortStack = stackHand("1", 1100.0, "3.00");
+		HandOutcome anotherShortStack = stackHand("2", 900.0, "-1.00");
+		HandOutcome deepStack = stackHand("3", 5000.0, "-4.00");
+
+		ResultsReport report = ResultsReport.of(List.of(shortStack, deepStack, anotherShortStack), ZoneOffset.UTC);
+
+		assertThat(report.byStackDepth()).containsExactly(
+				new Breakdown<>(StackDepth.UNDER_12_BB, 2, ChipsUtils.of("2.00"), ChipsUtils.of("2.00"),
+						ChipsUtils.of("100.00"), ChipsUtils.of("100.00")),
+				new Breakdown<>(StackDepth.OVER_40_BB, 1, ChipsUtils.of("-4.00"), ChipsUtils.of("-4.00"),
+						ChipsUtils.of("-400.00"), ChipsUtils.of("-400.00")));
+	}
+
+	@Test
 	void should_report_nothing_without_hands() {
 		ResultsReport report = ResultsReport.of(List.of(), ZoneOffset.UTC);
 
 		assertThat(report).isEqualTo(new ResultsReport(0, ZERO, ZERO, ZERO, ZERO, null, null,
 				new HeroStats(null, null, null, null, null, null, null, null, null, null, null, null, null, null),
-				List.of(), List.of(), List.of(), List.of(),
+				List.of(), List.of(), List.of(), List.of(), List.of(),
 				StartingHand.grid().stream().map(hand -> new Breakdown<>(hand, 0, ZERO, ZERO, null, null)).toList()));
 	}
 
@@ -128,21 +143,29 @@ class ResultsReportTest {
 
 	private static HandOutcome hand(String handId, String heroCards, String netProfitInBb) {
 		return outcome(handId, Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED,
-				PocketCards.fromHandHistory(heroCards), ChipsUtils.of(netProfitInBb), ChipsUtils.of(netProfitInBb),
-				false);
+				PocketCards.fromHandHistory(heroCards), ChipsUtils.of(1500.0), ChipsUtils.of(netProfitInBb),
+				ChipsUtils.of(netProfitInBb), false);
 	}
 
 	private static HandOutcome hand(String handId, String time, Position position, PotType potType,
 			String netProfitInBb, String allInEvNetProfitInBb, boolean wentToShowdown) {
 		return outcome(handId, Instant.parse(time), position, potType, PocketCards.fromHandHistory("As Kd"),
-				ChipsUtils.of(netProfitInBb), ChipsUtils.of(allInEvNetProfitInBb), wentToShowdown);
+				ChipsUtils.of(1500.0), ChipsUtils.of(netProfitInBb), ChipsUtils.of(allInEvNetProfitInBb),
+				wentToShowdown);
+	}
+
+	private static HandOutcome stackHand(String handId, double startingStack, String netProfitInBb) {
+		return outcome(handId, Instant.parse("2026-02-01T12:00:00Z"), BTN, SINGLE_RAISED,
+				PocketCards.fromHandHistory("As Kd"), ChipsUtils.of(startingStack), ChipsUtils.of(netProfitInBb),
+				ChipsUtils.of(netProfitInBb), false);
 	}
 
 	private static HandOutcome outcome(String handId, Instant time, Position position, PotType potType,
-			PocketCards heroCards, BigDecimal netProfitInBb, BigDecimal allInEvNetProfitInBb, boolean wentToShowdown) {
-		return new HandOutcome(handId, time, position, potType, heroCards, netProfitInBb, allInEvNetProfitInBb, ZERO,
-				false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-				false, false, wentToShowdown, wentToShowdown);
+			PocketCards heroCards, BigDecimal startingStack, BigDecimal netProfitInBb, BigDecimal allInEvNetProfitInBb,
+			boolean wentToShowdown) {
+		return new HandOutcome(handId, time, position, potType, heroCards, startingStack, ChipsUtils.of(100.0),
+				netProfitInBb, allInEvNetProfitInBb, ZERO, false, false, false, false, false, false, false, false,
+				false, false, false, false, false, false, false, false, false, wentToShowdown, wentToShowdown);
 	}
 
 }

@@ -21,7 +21,8 @@ import static java.util.stream.Collectors.*;
 public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal allInEvInBb, BigDecimal wonWithShowdownInBb,
 		BigDecimal wonWithoutShowdownInBb, BigDecimal bbPer100, BigDecimal evBbPer100, HeroStats stats,
 		List<Point> points, List<Breakdown<Position>> byPosition, List<Breakdown<PotType>> byPotType,
-		List<Breakdown<YearMonth>> byMonth, List<Breakdown<StartingHand>> heatmap) {
+		List<Breakdown<YearMonth>> byMonth, List<Breakdown<StackDepth>> byStackDepth,
+		List<Breakdown<StartingHand>> heatmap) {
 
 	static final int MAX_POINTS = 1000;
 
@@ -32,6 +33,7 @@ public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal allInE
 		byPosition = List.copyOf(byPosition);
 		byPotType = List.copyOf(byPotType);
 		byMonth = List.copyOf(byMonth);
+		byStackDepth = List.copyOf(byStackDepth);
 		heatmap = List.copyOf(heatmap);
 	}
 
@@ -76,7 +78,10 @@ public record ResultsReport(int hands, BigDecimal winLossInBb, BigDecimal allInE
 				per100(winLoss, hands.size()), per100(allInEv, hands.size()), HeroStats.of(hands), sample(points),
 				breakdown(hands, HandOutcome::position, () -> new EnumMap<>(Position.class)),
 				breakdown(hands, HandOutcome::potType, () -> new EnumMap<>(PotType.class)),
-				breakdown(hands, hand -> YearMonth.from(hand.time().atZone(zone)), TreeMap::new), heatmap(hands));
+				breakdown(hands, hand -> YearMonth.from(hand.time().atZone(zone)), TreeMap::new),
+				breakdown(hands, hand -> StackDepth.of(hand.startingStack(), hand.blindValue()),
+						() -> new EnumMap<>(StackDepth.class)),
+				heatmap(hands));
 	}
 
 	private static List<Breakdown<StartingHand>> heatmap(List<HandOutcome> hands) {

@@ -9,6 +9,7 @@ import com.gui.jhand.hand.stats.HeroStats;
 import com.gui.jhand.hand.stats.ResultsReport;
 import com.gui.jhand.hand.stats.ResultsReport.Breakdown;
 import com.gui.jhand.hand.stats.ResultsReport.Point;
+import com.gui.jhand.hand.stats.StackDepth;
 import com.gui.jhand.hand.stats.web.ResultsReportResponse.*;
 import org.junit.jupiter.api.Test;
 
@@ -32,10 +33,13 @@ class ResultsReportResponseTest {
 				amount(14));
 		Breakdown<YearMonth> month = new Breakdown<>(YearMonth.of(2026, 2), 15, amount(16), amount(17), amount(18),
 				amount(19));
+		Breakdown<StackDepth> stackDepth = new Breakdown<>(StackDepth.UNDER_12_BB, 32, amount(33), amount(34),
+				amount(35), amount(36));
 		Breakdown<StartingHand> cell = new Breakdown<>(StartingHand.of(PocketCards.fromHandHistory("Ad Kd")), 20,
 				amount(21), amount(22), amount(23), amount(24));
 		ResultsReport report = new ResultsReport(25, amount(26), amount(27), amount(28), amount(29), amount(30),
-				amount(31), STATS, List.of(point), List.of(position), List.of(potType), List.of(month), List.of(cell));
+				amount(31), STATS, List.of(point), List.of(position), List.of(potType), List.of(month),
+				List.of(stackDepth), List.of(cell));
 
 		assertThat(ResultsReportResponse.of(report)).isEqualTo(new ResultsReportResponse(25, amount(26), amount(27),
 				amount(28), amount(29), amount(30), amount(31), HeroStatsResponse.of(STATS),
@@ -43,6 +47,7 @@ class ResultsReportResponseTest {
 				List.of(new PositionResponse("BTN", 5, amount(6), amount(7), amount(8), amount(9))),
 				List.of(new PotTypeResponse("THREE_BET", 10, amount(11), amount(12), amount(13), amount(14))),
 				List.of(new MonthResponse("2026-02", 15, amount(16), amount(17), amount(18), amount(19))),
+				List.of(new StackDepthResponse("UNDER_12_BB", 32, amount(33), amount(34), amount(35), amount(36))),
 				List.of(new HeatmapCellResponse("AKs", 20, amount(21), amount(22), amount(23), amount(24)))));
 	}
 

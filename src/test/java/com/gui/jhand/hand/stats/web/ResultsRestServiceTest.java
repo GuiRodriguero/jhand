@@ -34,7 +34,7 @@ class ResultsRestServiceTest {
 
 	private static final ResultsReport REPORT = new ResultsReport(0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
 			BigDecimal.ZERO, null, null, TestBase.valid(HeroStats.class), List.of(), List.of(), List.of(), List.of(),
-			List.of());
+			List.of(), List.of());
 
 	@Autowired
 	private MockMvc mockMvc;
