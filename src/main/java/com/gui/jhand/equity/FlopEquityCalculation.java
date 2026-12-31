@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-import static com.gui.jhand.equity.ShowdownEvaluator.evaluate;
+import static com.gui.jhand.evaluator.HandEvaluator.encode;
 
 @Component
 final class FlopEquityCalculation implements EquityCalculationStrategy {
@@ -19,14 +19,12 @@ final class FlopEquityCalculation implements EquityCalculationStrategy {
 	@Override
 	public EquityResult calculate(PocketCards hero, PocketCards villain, List<Card> board, List<Card> remaining) {
 		EquityCounter counter = new EquityCounter();
-		int size = remaining.size();
+		ShowdownEvaluator showdown = new ShowdownEvaluator(hero, villain, board, 2);
+		int[] deck = encode(remaining);
 
-		for (int i = 0; i < size - 1; i++) {
-			Card turnCard = remaining.get(i);
-			for (int j = i + 1; j < size; j++) {
-				Card riverCard = remaining.get(j);
-				EquityEvaluationWinner winner = evaluate(hero, villain, board, turnCard, riverCard);
-				counter.add(winner);
+		for (int i = 0; i < deck.length - 1; i++) {
+			for (int j = i + 1; j < deck.length; j++) {
+				counter.add(showdown.evaluate(deck[i], deck[j]));
 			}
 		}
 		return counter.toResult();

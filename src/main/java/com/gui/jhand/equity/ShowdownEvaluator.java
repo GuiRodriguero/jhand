@@ -2,42 +2,40 @@ package com.gui.jhand.equity;
 
 import com.gui.jhand.core.poker.Card;
 import com.gui.jhand.core.poker.PocketCards;
-import lombok.NoArgsConstructor;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static com.gui.jhand.equity.EquityEvaluationWinner.resolveWinner;
-import static com.gui.jhand.evaluator.HandEvaluator.eval;
-import static lombok.AccessLevel.PRIVATE;
+import static com.gui.jhand.evaluator.HandEvaluator.encode;
+import static com.gui.jhand.evaluator.HandEvaluator.score;
 
-@NoArgsConstructor(access = PRIVATE)
+// Encodes the known cards once and reuses its arrays in every scenario: one instance per calculation, not thread-safe
 final class ShowdownEvaluator {
 
-	static EquityEvaluationWinner evaluate(PocketCards hero, PocketCards villain, List<Card> board, Card... runout) {
-		Card[] communityCards = communityCards(board, runout);
+	private final int[] heroCards;
 
-		int heroScore = eval(withPocketCards(hero, communityCards)).score();
-		int villainScore = eval(withPocketCards(villain, communityCards)).score();
+	private final int[] villainCards;
 
-		return resolveWinner(heroScore, villainScore);
+	private final int runoutSize;
+
+	ShowdownEvaluator(PocketCards hero, PocketCards villain, List<Card> board, int runoutSize) {
+		this.heroCards = knownCards(hero, board, runoutSize);
+		this.villainCards = knownCards(villain, board, runoutSize);
+		this.runoutSize = runoutSize;
 	}
 
-	private static Card[] communityCards(List<Card> board, Card... runout) {
-		Card[] communityCards = new Card[board.size() + runout.length];
-		for (int i = 0; i < board.size(); i++) {
-			communityCards[i] = board.get(i);
-		}
-		System.arraycopy(runout, 0, communityCards, board.size(), runout.length);
-		return communityCards;
+	EquityEvaluationWinner evaluate(int... runout) {
+		System.arraycopy(runout, 0, heroCards, heroCards.length - runoutSize, runoutSize);
+		System.arraycopy(runout, 0, villainCards, villainCards.length - runoutSize, runoutSize);
+
+		return resolveWinner(score(heroCards), score(villainCards));
 	}
 
-	private static Card[] withPocketCards(PocketCards pocket, Card[] communityCards) {
-		Card[] cards = new Card[pocket.cards().size() + communityCards.length];
-		for (int i = 0; i < pocket.cards().size(); i++) {
-			cards[i] = pocket.cards().get(i);
-		}
-		System.arraycopy(communityCards, 0, cards, pocket.cards().size(), communityCards.length);
-		return cards;
+	private static int[] knownCards(PocketCards pocketCards, List<Card> board, int runoutSize) {
+		int[] known = encode(Stream.concat(pocketCards.cards().stream(), board.stream()).toList());
+		return Arrays.copyOf(known, known.length + runoutSize);
 	}
 
 }

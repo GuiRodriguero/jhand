@@ -3,9 +3,13 @@ package com.gui.jhand.evaluator;
 import com.gui.jhand.core.poker.Card;
 import lombok.NoArgsConstructor;
 
+import java.util.Arrays;
+import java.util.List;
+
 import static com.gui.jhand.evaluator.HandEvaluatorTables.FIVE_UNIQUE_CARDS_COMBINATIONS;
 import static com.gui.jhand.evaluator.HandEvaluatorTables.FLUSH_TABLE;
-import static com.gui.jhand.evaluator.HandEvaluatorUtils.*;
+import static com.gui.jhand.evaluator.HandEvaluatorUtils.allSuitsAreEqual;
+import static com.gui.jhand.evaluator.HandEvaluatorUtils.getPrimeRepresentation;
 import static com.gui.jhand.evaluator.SenzeeHash.find;
 import static java.lang.Integer.MAX_VALUE;
 import static lombok.AccessLevel.PRIVATE;
@@ -23,31 +27,25 @@ public class HandEvaluator {
 			{ 0, 1, 3, 4, 5 }, { 0, 2, 3, 4, 5 }, { 1, 2, 3, 4, 5 } };
 
 	public static HandEvaluationResult eval(Card[] cardsToEval) {
-		validate(cardsToEval);
-		int[] cards = convertCardsToInt(cardsToEval);
+		if (cardsToEval == null) {
+			throw new IllegalArgumentException("Cards to evaluate cannot be null");
+		}
+		return HandEvaluationResult.of(score(encode(Arrays.asList(cardsToEval))));
+	}
 
-		int score = switch (cards.length) {
-			case 5 -> evalFiveCards(cards[0], cards[1], cards[2], cards[3], cards[4]);
-			case 6 -> extractBestScoreFromCards(cards, SIX_CARDS_COMBINATIONS);
-			default -> extractBestScoreFromCards(cards, SEVEN_CARDS_COMBINATIONS);
+	public static int[] encode(List<Card> cards) {
+		return cards.stream().mapToInt(HandEvaluatorUtils::convertCard).toArray();
+	}
+
+	public static int score(int[] encodedCards) {
+		return switch (encodedCards.length) {
+			case 5 ->
+				evalFiveCards(encodedCards[0], encodedCards[1], encodedCards[2], encodedCards[3], encodedCards[4]);
+			case 6 -> extractBestScoreFromCards(encodedCards, SIX_CARDS_COMBINATIONS);
+			case 7 -> extractBestScoreFromCards(encodedCards, SEVEN_CARDS_COMBINATIONS);
+			default ->
+				throw new IllegalArgumentException("Invalid number of cards to evaluate, should be either 5, 6 or 7");
 		};
-
-		return HandEvaluationResult.of(score);
-	}
-
-	private static void validate(Card[] cards) {
-		if (cards == null || (cards.length != 5 && cards.length != 6 && cards.length != 7)) {
-			throw new IllegalArgumentException("Invalid number of cards to evaluate, should be either 5, 6 or 7");
-		}
-	}
-
-	private static int[] convertCardsToInt(Card[] cardsToEval) {
-		int numberOfCards = cardsToEval.length;
-		int[] cards = new int[numberOfCards];
-		for (int i = 0; i < numberOfCards; i++) {
-			cards[i] = convertCard(cardsToEval[i]);
-		}
-		return cards;
 	}
 
 	private static int evalFiveCards(int c1, int c2, int c3, int c4, int c5) {

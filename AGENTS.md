@@ -320,7 +320,8 @@ com.gui.jhand
 │   ├── ParsingRule, ActionMapper (functional), PokerStarsParsingRuleFactory
 │
 ├── evaluator                   # 5/6/7-card hand evaluator (Cactus Kev + Senzee perfect hash)
-│   ├── HandEvaluator           # public entry point: eval(Card[]) -> HandEvaluationResult
+│   ├── HandEvaluator           # public entry point: eval(Card[]) -> HandEvaluationResult; hot loops: encode(cards) once,
+│   │                           #   then score(int[]) per scenario
 │   ├── HandEvaluationResult    # record(score, handRank); lower score = stronger hand
 │   └── HandEvaluatorTables, HandEvaluatorUtils, SenzeeHash  # package-private internals
 │
@@ -328,7 +329,7 @@ com.gui.jhand
 │   ├── web                     # EquityRestService (POST /v1/equity), EquityRequest, EquityResponse
 │   ├── EquityCalculator        # @Service; picks a strategy by board length
 │   ├── EquityCalculationStrategy (sealed) + PreFlop/Flop/Turn/River*EquityCalculation
-│   ├── ShowdownEvaluator       # evaluates one board+runout scenario (shared by all strategies)
+│   ├── ShowdownEvaluator       # one per calculation: encodes the known cards once, evaluates each runout (not thread-safe)
 │   ├── Deck, EquityCounter, EquityEvaluationWinner, EquityResult
 │
 ├── hand                        # the "HandResult" aggregate (the analysed hand)
@@ -649,7 +650,7 @@ Follow the patterns already present. Key rules:
   (only for mutable helpers like `HandState`), `@NoArgsConstructor(access = PRIVATE)` for utility/JPA classes,
   `@EqualsAndHashCode` (value-like classes only — not on Spring beans such as handlers), `@Slf4j` for logging.
 - Utility classes have a **private no-args constructor** (`@NoArgsConstructor(access = PRIVATE)`) and only
-  `static` methods (`PokerSessionUtils`, `HandEvaluator`, `ShowdownEvaluator`, `Deck`,
+  `static` methods (`PokerSessionUtils`, `HandEvaluator`, `Deck`,
   `PokerStarsParsingRuleFactory`).
 
 ### Spring

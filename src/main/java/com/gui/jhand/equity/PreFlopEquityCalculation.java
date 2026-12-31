@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.random.RandomGenerator;
 
-import static com.gui.jhand.equity.ShowdownEvaluator.evaluate;
+import static com.gui.jhand.evaluator.HandEvaluator.encode;
 
 @Component
 final class PreFlopEquityCalculation implements EquityCalculationStrategy {
@@ -30,22 +30,23 @@ final class PreFlopEquityCalculation implements EquityCalculationStrategy {
 	@Override
 	public EquityResult calculate(PocketCards hero, PocketCards villain, List<Card> board, List<Card> remaining) {
 		EquityCounter counter = new EquityCounter();
-		Card[] deck = remaining.toArray(Card[]::new);
-		Card[] runout = new Card[RUNOUT_SIZE];
+		ShowdownEvaluator showdown = new ShowdownEvaluator(hero, villain, List.of(), RUNOUT_SIZE);
+		int[] deck = encode(remaining);
+		int[] runout = new int[RUNOUT_SIZE];
 		ThreadLocalRandom random = ThreadLocalRandom.current();
 
 		for (int i = 0; i < iterations; i++) {
 			drawRunout(deck, runout, random);
-			counter.add(evaluate(hero, villain, List.of(), runout));
+			counter.add(showdown.evaluate(runout));
 		}
 
 		return counter.toResult();
 	}
 
-	static void drawRunout(Card[] deck, Card[] runout, RandomGenerator random) {
+	static void drawRunout(int[] deck, int[] runout, RandomGenerator random) {
 		for (int k = 0; k < runout.length; k++) {
 			int j = k + random.nextInt(deck.length - k);
-			Card swapped = deck[k];
+			int swapped = deck[k];
 			deck[k] = deck[j];
 			deck[j] = swapped;
 			runout[k] = deck[k];
